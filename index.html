@@ -1,0 +1,929 @@
+<!doctype html>
+<html lang="zh-Hant-HK">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<title>去朋友家</title>
+<link rel="icon" href="data:,">
+<style>
+*{box-sizing:border-box}
+:root{--paper:#f6efdf;--ink:#2b2a26;--green:#2f6b5b;--red:#c23b2e;--line:#d8ccb0}
+html,body{margin:0;height:100%;overflow:hidden;background:#cfe0e2;color:var(--ink);
+ font-family:"PingFang HK","PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif;
+ -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;overscroll-behavior:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+canvas:active{cursor:grabbing}
+[hidden]{display:none!important}
+button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
+button:focus-visible{outline:3px solid #f2b84b;outline-offset:2px}
+#stick{position:fixed;left:calc(18px + env(safe-area-inset-left));bottom:calc(22px + env(safe-area-inset-bottom));
+ width:132px;height:132px;border-radius:50%;background:rgba(43,42,38,.24);border:2px solid rgba(246,239,223,.85);touch-action:none}
+#knob{position:absolute;left:50%;top:50%;width:56px;height:56px;margin:-28px;border-radius:50%;background:var(--paper);
+ box-shadow:0 2px 6px rgba(0,0,0,.25);pointer-events:none}
+#hud{position:fixed;left:0;right:0;top:0;padding:calc(12px + env(safe-area-inset-top)) 12px 0;pointer-events:none;display:flex;gap:10px;align-items:flex-start;justify-content:center}
+#gauge{flex:1;max-width:460px;background:var(--paper);border-radius:12px;padding:9px 14px 10px;box-shadow:0 2px 0 var(--line)}
+#gauge .row{display:flex;align-items:center;gap:10px;font-size:15px;font-weight:600}
+#track{flex:1;height:12px;border-radius:6px;background:#dccfb2;overflow:hidden}
+#fill{display:block;height:100%;width:100%;border-radius:6px;background:var(--green);transform-origin:left}
+#say{position:fixed;left:50%;bottom:calc(178px + env(safe-area-inset-bottom));transform:translateX(-50%);background:rgba(43,42,38,.82);color:#fdf8ec;
+ padding:7px 16px;border-radius:18px;font-size:16px;white-space:nowrap;pointer-events:none}
+.btn{border:0;border-radius:14px;background:var(--red);color:#fff8ea;font-weight:600;font-size:19px;padding:14px 26px;min-height:52px;box-shadow:0 4px 0 #8f281e}
+.btn:active{transform:translateY(3px);box-shadow:0 1px 0 #8f281e}
+.btn:disabled{background:#8c8574;box-shadow:0 4px 0 #6b6557;cursor:default}
+.btn.soft{background:var(--paper);color:var(--ink);box-shadow:0 4px 0 var(--line)}
+#phone{pointer-events:auto;flex:none;border:0;border-radius:12px;background:var(--paper);box-shadow:0 2px 0 var(--line);padding:9px 12px;min-height:44px;font-size:15px;font-weight:600;display:flex;align-items:center;gap:7px}
+#phone svg{width:20px;height:20px}
+#phone kbd{font:inherit;font-weight:400;font-size:13px;opacity:.6}
+#ask{position:fixed;inset:0;background:rgba(43,42,38,.45);display:grid;place-items:center;padding:20px}
+#ask .box{background:var(--paper);border-radius:18px;padding:24px 22px;width:min(360px,100%);text-align:center}
+#ask p{margin:0 0 20px;font-size:21px;font-weight:600}
+#ask .two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+#ask .btn{padding:14px 8px}
+.card p,#endText{text-wrap:pretty}
+#timeT{margin-top:5px;font-size:15px}
+.card{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom));transform:translateX(-50%);width:min(460px,calc(100% - 24px));
+ background:var(--paper);border-radius:18px;padding:22px 22px 24px;box-shadow:0 3px 0 var(--line),0 14px 34px rgba(43,42,38,.22);max-height:calc(100% - 32px);overflow:auto}
+.card h1{margin:0 0 6px;font-size:34px;letter-spacing:.04em;font-weight:800;color:var(--red)}
+.card h2{margin:0 0 4px;font-size:22px}
+.card p{margin:0 0 18px;font-size:17px;line-height:1.6}
+.card .btn{width:100%}
+#items{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:0 0 18px}
+.item{border:2px solid var(--line);background:#fffaf0;border-radius:14px;padding:10px 4px 9px;font-size:17px;font-weight:600;min-height:112px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:2px}
+.item svg{width:52px;height:44px}
+.item small{font-weight:400;font-size:13px;min-height:18px;color:#6d6552}
+.item[aria-pressed=true]{border-color:var(--green);background:#dfeade}
+.item[aria-pressed=true] small{color:var(--green);font-weight:600}
+#endText{font-family:"Songti TC","Noto Serif TC","PMingLiU",serif;font-size:25px;font-weight:700;line-height:1.5;margin:0 0 8px}
+#endMore{font-family:"Songti TC","Noto Serif TC","PMingLiU",serif;font-size:18px;line-height:1.65}
+#stats{display:flex;flex-wrap:wrap;gap:4px 18px;border-top:1px solid var(--line);padding:12px 0 0;margin:0 0 18px;list-style:none;font-size:15px;color:#5a5342}
+#sit{position:fixed;right:calc(20px + env(safe-area-inset-right));bottom:calc(58px + env(safe-area-inset-bottom));min-width:128px}
+#sit kbd{font:inherit;font-size:14px;opacity:.75;margin-left:8px}
+body.touch kbd{display:none}
+#fps{position:fixed;left:12px;top:calc(92px + env(safe-area-inset-top));background:rgba(43,42,38,.78);color:#fdf8ec;font-size:14px;line-height:1.5;padding:5px 11px;border-radius:9px;pointer-events:none;font-variant-numeric:tabular-nums;white-space:pre;z-index:5}
+#tuneBtn{position:fixed;left:12px;top:calc(92px + env(safe-area-inset-top));z-index:6;border:0;border-radius:10px;background:rgba(43,42,38,.82);color:#fdf8ec;font-size:15px;font-weight:600;padding:9px 15px;min-height:42px}
+#fps:not([hidden])~#tuneBtn{top:calc(150px + env(safe-area-inset-top))}
+#tune{position:fixed;right:0;top:0;bottom:0;width:min(380px,100%);background:var(--paper);z-index:7;display:flex;flex-direction:column;box-shadow:-6px 0 24px rgba(43,42,38,.25)}
+#tune header{display:flex;align-items:center;justify-content:space-between;padding:12px 16px;border-bottom:1px solid var(--line)}
+#tune h2{margin:0;font-size:19px}#tune h3{margin:18px 0 4px;font-size:15px;color:var(--green)}
+#tune .body{flex:1;overflow:auto;padding:4px 16px 16px;touch-action:pan-y}
+#tune .t{display:grid;grid-template-columns:1fr auto;gap:0 10px;padding:7px 0;font-size:15px}
+#tune .t output{font-variant-numeric:tabular-nums}#tune .t.on output{color:var(--red);font-weight:700}
+#tune .t input{grid-column:1/3;width:100%;height:28px;margin:0;accent-color:var(--green)}
+#tune table{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
+#tune th,#tune td{border-bottom:1px solid var(--line);padding:5px 4px;text-align:right}#tune th:first-child,#tune td:first-child{text-align:left}
+#tuneOk{margin:12px 0 6px;padding:9px 12px;border-radius:9px;font-size:14px;line-height:1.5;background:#dfeade}#tuneOk.bad{background:#f3d9cf}
+#tune footer{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:12px 16px calc(14px + env(safe-area-inset-bottom));border-top:1px solid var(--line)}
+#tune footer .btn{font-size:16px;padding:10px 6px;min-height:46px}
+#tune .x{border:0;background:none;font-size:16px;font-weight:600;padding:10px;color:var(--green)}
+#tune textarea{width:100%;height:110px;font:13px/1.5 ui-monospace,Menlo,monospace;margin-top:10px;user-select:text;-webkit-user-select:text}
+#fatal{position:fixed;inset:0;display:grid;place-items:center;padding:24px;text-align:center;background:var(--paper);z-index:9}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="stick" hidden><div id="knob"></div></div>
+<div id="hud"><div id="gauge"><div class="row"><span>體力</span><div id="track" role="meter" aria-label="體力" aria-valuemin="0" aria-valuemax="100"><i id="fill"></i></div></div><div id="timeT"></div></div><button id="phone"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 2l4 1 1 4-2 2c1 2 2 3 4 4l2-2 4 1 1 4-2 2C9 18 2 11 2 4z" fill="#2f6b5b"/></svg><span>打電話</span><kbd>P</kbd></button></div>
+<div id="say" hidden></div>
+<button id="sit" class="btn" hidden><span>坐下</span><kbd>E</kbd></button>
+<div id="ask" role="dialog" aria-modal="true" aria-labelledby="askT" hidden><div class="box"><p id="askT">跟他說今天不去了？</p><div class="two"><button id="askNo" class="btn soft">繼續走</button><button id="askYes" class="btn">打給他</button></div></div></div>
+<section id="startCard" class="card" hidden><h1>去朋友家</h1><p>跟老朋友約好了，買點菜過去。</p><button id="start" class="btn">開始</button></section>
+<section id="marketCard" class="card" hidden><h2>買點什麼？</h2><p>最多 3 樣，也可以不買。拿越多，越累。</p>
+ <div id="items">
+  <button class="item" data-item="choy" aria-pressed="false"><svg viewBox="0 0 52 44"><path d="M23 42V20h6v22z" fill="#b9cf86"/><path d="M26 24C8 26 6 12 10 5c10 1 17 8 16 19z" fill="#4f8a3c"/><path d="M26 24c18 2 20-12 16-19-10 1-17 8-16 19z" fill="#6aa04a"/><circle cx="26" cy="7" r="4" fill="#efc53f"/></svg>菜心<small></small></button>
+  <button class="item" data-item="fish" aria-pressed="false"><svg viewBox="0 0 52 44"><path d="M4 22C12 8 30 8 38 22 30 36 12 36 4 22z" fill="#7fa3b5"/><path d="M36 22l13-10v20z" fill="#5d8296"/><circle cx="13" cy="20" r="2.4" fill="#2b2a26"/></svg>魚<small></small></button>
+  <button class="item" data-item="cake" aria-pressed="false"><svg viewBox="0 0 52 44"><path d="M6 18h40l-7 20H13z" fill="#5b86a8"/><ellipse cx="26" cy="18" rx="20" ry="7" fill="#c98f55"/><g fill="#7a3a28"><circle cx="19" cy="17" r="2"/><circle cx="27" cy="20" r="2"/><circle cx="33" cy="16" r="2"/></g></svg>砵仔糕<small></small></button>
+ </div><button id="go" class="btn">出發</button></section>
+<section id="endCard" class="card" hidden><p id="endText"></p><p id="endMore"></p><ul id="stats"></ul><button id="again" class="btn">再走 1 次</button></section>
+<div id="fps" hidden></div>
+<button id="tuneBtn" hidden>調整</button>
+<aside id="tune" aria-label="調整數字" hidden><header><h2>調整數字</h2><button class="x" id="tuneX">繼續玩</button></header>
+ <div class="body"><div id="tuneOk"></div><table id="tuneT"></table><div id="tuneList"></div><textarea id="tuneOut" readonly hidden aria-label="改過的設定"></textarea></div>
+ <footer><button class="btn soft" id="tuneReset">全部還原</button><button class="btn" id="tuneCopy">複製設定</button></footer></aside>
+<div id="fatal" hidden></div>
+
+<script type="module">
+/* ===== 所有可調整的數字（SPEC 第 5、6 節） ===== */
+const CONFIG = {
+  walkSpeed: 2,            // 公尺／秒，固定
+  staminaMax: 100,
+  drainFlat: 2,            // 每秒，移動時才扣
+  slopeFactor: 1.5,
+  stairsFactor: 4,
+  itemExtra: 0.2,          // 每樣菜多 20%
+  sitRecover: 10,          // 每秒
+  sitDownTime: 1,
+  standUpTime: 1,
+  pantRecover: 2,          // 每秒
+  pantUntil: 20,
+  greenTime: 12,
+  redTime: 15,
+  crossPrepTime: 1.2,
+  appointmentTime: 120,
+  seatRange: 2.5,
+  tiredBelow: 30,
+  road: { y0: 47, y1: 63 },
+  carClearTime: 3,         // 轉綠燈前幾秒，車子開始停
+  carSpeed: 9,
+  seats: [
+    { x: -3, y: 40, h: 0,   face: 90 },   // 巴士站座位
+    { x: -3, y: 70, h: 0,   face: 90 },   // 花圃矮牆
+    { x: 23, y: 80, h: 2.5, face: -90 },  // 長椅
+  ],
+  goalY: 100,
+  // 鏡頭
+  camDist: 6, camPitch: 16, dragSpeed: 0.28,
+  // 畫面負擔：每秒低於 minFps 格就降 1 級解析度；降了沒有變順就改回來
+  minFps: 45, pixelRatios: [2, 1.5, 1.2, 1],
+};
+
+let THREE;
+try { THREE = await import('https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js'); }
+catch (e) {
+  const f = document.getElementById('fatal');
+  f.hidden = false; f.textContent = '載入不到 3D 程式庫，請確認已連上網路，再重新整理。';
+  throw e;
+}
+
+const $ = id => document.getElementById(id);
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const lerp = (a, b, t) => a + (b - a) * t;
+const RAD = Math.PI / 180;
+const TEST = new URLSearchParams(location.search).has('test');
+
+/* ===== 地面：高度和類型。座標用規格的 x、y（three.js 的 z = -y） ===== */
+function slopeS(x, y) {               // 沿斜坡中線走了幾公尺，0 到 60
+  if (y <= 72) return x <= 18 ? x : 18 + 4 * Math.atan2(x - 18, 72 - y) / (Math.PI / 2);
+  if (y < 88) return y - 50;
+  return x <= 18 ? 60 - x : 38 + 4 * Math.atan2(y - 88, x - 18) / (Math.PI / 2);
+}
+const slopeH = (x, y) => slopeS(x, y) / 12;
+function ground(x, y) {
+  if (Math.abs(x) <= 2 && y >= 70 && y <= 90) return { type: 'stairs', h: (y - 70) / 4 };
+  if (x > 0 && y >= 68 && y <= 92) return { type: 'slope', h: slopeH(x, y) };
+  return { type: 'flat', h: y < 70 ? 0 : 5 };
+}
+function walkable(x, y) {
+  const r = 0.25;
+  if (y < -1.5 || y > CONFIG.goalY + 0.4) return false;
+  if (Math.abs(x) <= 2 - r) return true;
+  if (x < 0 || x > 22 - r || y < 68 + r || y > 92 - r) return false;
+  if (x < 2 + r) return y <= 70 || y >= 90;      // 樓梯旁的護欄
+  return y <= 72 - r || y >= 88 + r || x >= 18 + r;
+}
+
+/* ===== 場景 ===== */
+const canvas = $('c');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+const ratios = [...new Set(CONFIG.pixelRatios.map(r => Math.min(devicePixelRatio, r)))];
+const quality = { i: 0, before: 0, slow: 0, done: false };
+renderer.setPixelRatio(ratios[0]);
+function adaptQuality(fps) {          // 每秒呼叫 1 次
+  if (quality.done) return;
+  const use = i => { quality.i = i; renderer.setPixelRatio(ratios[i]); };
+  if (quality.before) {               // 剛降過：看有沒有比較順
+    if (fps < quality.before * 1.1) { use(quality.i - 1); quality.done = true; return; }
+    quality.before = 0;
+  }
+  quality.slow = fps < CONFIG.minFps ? quality.slow + 1 : 0;
+  if (quality.slow < 2) return;
+  quality.slow = 0;
+  if (quality.i + 1 < ratios.length) { quality.before = fps; use(quality.i + 1); } else quality.done = true;
+}
+const scene = new THREE.Scene();
+scene.background = new THREE.Color('#cfe0e2'); scene.fog = new THREE.Fog('#cfe0e2', 70, 210);
+const camera = new THREE.PerspectiveCamera(60, 1, 0.1, 260);
+scene.add(new THREE.HemisphereLight('#fffaf0', '#9a9384', 2.1));
+const sun = new THREE.DirectionalLight('#fff0d2', 1.9);
+sun.position.set(-30, 50, 25); scene.add(sun);
+const V = (x, y, h) => new THREE.Vector3(x, h, -y);
+
+// 把所有靜態方塊合併成 1 個網格，手機只要畫 1 次
+class Builder {
+  constructor() { this.p = []; this.n = []; this.c = []; this.two = new Set(); }
+  geo(g, m, color) {
+    if (g.index) g = g.toNonIndexed();
+    if (m) g.applyMatrix4(m);
+    const c = new THREE.Color(color), P = g.attributes.position.array, N = g.attributes.normal.array;
+    for (let i = 0; i < P.length; i += 3) { this.p.push(P[i], P[i+1], P[i+2]); this.n.push(N[i], N[i+1], N[i+2]); this.c.push(c.r, c.g, c.b); }
+  }
+  // x,y 中心；h 底部；w 沿 x、d 沿 y、t 高
+  box(x, y, h, w, d, t, color, ry = 0) {
+    const m = new THREE.Matrix4().makeRotationY(ry); m.setPosition(x, h + t / 2, -y);
+    this.geo(new THREE.BoxGeometry(w, t, d), m, color);
+  }
+  cyl(x, y, h, r0, r1, t, color, seg = 10) {   // r0 上、r1 下
+    this.geo(new THREE.CylinderGeometry(r0, r1, t, seg), new THREE.Matrix4().makeTranslation(x, h + t / 2, -y), color);
+  }
+  quad(a, b, c, d, color) {
+    const n = b.clone().sub(a).cross(d.clone().sub(a)).normalize(), k = new THREE.Color(color);
+    this.two.add(this.p.length).add(this.p.length + 9);
+    for (const v of [a, b, c, a, c, d]) { this.p.push(v.x, v.y, v.z); this.n.push(n.x, n.y, n.z); this.c.push(k.r, k.g, k.b); }
+  }
+  surf(x0, x1, y0, y1, nx, ny, h, color) {
+    const X = i => lerp(x0, x1, i / nx), Y = j => lerp(y0, y1, j / ny), q = (i, j) => V(X(i), Y(j), h(X(i), Y(j)));
+    for (let i = 0; i < nx; i++) for (let j = 0; j < ny; j++) this.quad(q(i, j), q(i+1, j), q(i+1, j+1), q(i, j+1), color);
+  }
+  wall(x0, y0, x1, y1, n, top, bottom, color) {
+    for (let i = 0; i < n; i++) {
+      const a = i / n, b = (i + 1) / n, xa = lerp(x0, x1, a), ya = lerp(y0, y1, a), xb = lerp(x0, x1, b), yb = lerp(y0, y1, b);
+      this.quad(V(xa, ya, bottom), V(xb, yb, bottom), V(xb, yb, top(xb, yb)), V(xa, ya, top(xa, ya)), color);
+    }
+  }
+  bar(a, b, t, color) {
+    const m = new THREE.Matrix4().lookAt(a, b, new THREE.Vector3(0, 1, 0)); m.setPosition(a.clone().add(b).multiplyScalar(.5));
+    this.geo(new THREE.BoxGeometry(t, t, a.distanceTo(b)), m, color);
+  }
+  rail(x0, y0, x1, y1, h, color = '#5d8a80') {   // 看得穿的護欄
+    const L = Math.hypot(x1 - x0, y1 - y0), n = Math.max(1, Math.round(L / 2)), pts = [];
+    for (let i = 0; i <= n; i++) { const x = lerp(x0, x1, i / n), y = lerp(y0, y1, i / n); pts.push(V(x, y, h(x, y))); }
+    pts.forEach((p, i) => {
+      this.bar(p, p.clone().add(new THREE.Vector3(.001, .95, 0)), .06, color);
+      if (i) for (const k of [.5, .95]) this.bar(pts[i-1].clone().setY(pts[i-1].y + k), p.clone().setY(p.y + k), .05, color);
+    });
+  }
+  build() {
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(this.p, 3));
+    g.setAttribute('normal', new THREE.Float32BufferAttribute(this.n, 3));
+    g.setAttribute('color', new THREE.Float32BufferAttribute(this.c, 3));
+    return new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true }));
+  }
+  // 不會動的街道：光影先算進顏色，再依距離分段，手機就不用每格重算、也少畫被擋住的部分
+  buildStatic() {
+    const out = new THREE.Group(), bands = new Map(), L = sun.position.clone().normalize(), hemi = scene.children.find(o => o.isHemisphereLight);
+    const S = sun.color, SI = sun.intensity / Math.PI, A = hemi.color, B = hemi.groundColor, HI = hemi.intensity / Math.PI;
+    for (let i = 0; i < this.p.length; i += 9) {
+      let nx = this.n[i], ny = this.n[i+1], nz = this.n[i+2]; const flat = this.two.has(i);
+      if (flat && ny < -.1) { nx = -nx; ny = -ny; nz = -nz; }
+      const d = Math.max(0, nx * L.x + ny * L.y + nz * L.z) * SI, w = ny * .5 + .5;
+      const k = [S.r * d + lerp(B.r, A.r, w) * HI, S.g * d + lerp(B.g, A.g, w) * HI, S.b * d + lerp(B.b, A.b, w) * HI];
+      const key = Math.floor(-(this.p[i+2] + this.p[i+5] + this.p[i+8]) / 3 / 20) + (flat ? 'f' : 'b');
+      if (!bands.has(key)) bands.set(key, { p: [], c: [], flat }); const b = bands.get(key);
+      for (let j = i; j < i + 9; j++) { b.p.push(this.p[j]); b.c.push(this.c[j] * k[j % 3]); }
+    }
+    const one = new THREE.MeshBasicMaterial({ vertexColors: true }), two = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide });
+    for (const b of bands.values()) {
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(b.p, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(b.c, 3));
+      const m = new THREE.Mesh(g, b.flat ? two : one); m.matrixAutoUpdate = false; out.add(m);
+    }
+    return out;
+  }
+}
+
+const gardenH = (x, y) => { const u = (x - 2) / 16, v = (y - 72) / 16; return lerp(lerp(.3, 1.5, u), lerp(4.6, 3.45, u), v); };
+const leftHillH = (x, y) => clamp((y - 75) / 3, 0, 4.9);
+/* ===== 香港舊區：唐樓、屋邨、街市 ===== */
+const blockers = [];                  // 鏡頭不能穿過的樓
+let seed = 7; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+const pick = a => a[Math.floor(rnd() * a.length)];
+const signs = [];
+function sign(text, x, y, h, w, t, ry, bg, fg, both) { signs.push({ text, x, y, h, w, t, ry, bg, fg, both }); }
+// 一面牆的座標：u 沿牆、h 高、o 向外
+function face(b, side, x0, x1, y0, y1) {
+  const L = side === 'S' || side === 'N' ? x1 - x0 : y1 - y0;
+  const f = { S: (u, o) => [x0 + u, y0 - o], N: (u, o) => [x0 + u, y1 + o], E: (u, o) => [x1 + o, y0 + u], W: (u, o) => [x0 - o, y0 + u] }[side], along = side === 'S' || side === 'N';
+  return { L, at: f, box: (u, h, o, wu, d, t, c) => { const [x, y] = f(u, o); b.box(x, y, h, along ? wu : d, along ? d : wu, t, c); } };
+}
+function tongLau(b, x0, x1, y0, y1, base, floors, side, color, shop) {
+  const top = base + 3.6 + floors * 3; b.box((x0 + x1) / 2, (y0 + y1) / 2, base - 2, x1 - x0, y1 - y0, top - base + 2, color);
+  blockers.push({ x0, x1, y0, y1, top });
+  const f = face(b, side, x0, x1, y0, y1), n = Math.max(2, Math.round(f.L / 2.6)), w = f.L / n;
+  f.box(f.L / 2, base + 3.25, .3, f.L, .6, .3, '#efe7d3'); f.box(f.L / 2, top, 0, f.L + .1, .5, .5, '#e2d8c0');
+  for (let k = 0; k < floors; k++) {
+    const h = base + 3.6 + k * 3;
+    f.box(f.L / 2, h, .02, f.L, .1, .14, '#efe7d3');
+    for (let i = 0; i < n; i++) {
+      const u = (i + .5) * w, r = rnd();
+      f.box(u, h + .85, .02, w * .66, .08, 1.5, '#efe7d3'); f.box(u, h + .95, .05, w * .56, .08, 1.3, pick(['#4c646b', '#5b757a', '#3e545c'])); f.box(u, h + .95, .08, .06, .08, 1.3, '#dcd4c0');
+      if (r < .3) f.box(u + w * .1, h + .35, .3, .75, .5, .45, '#cfccc2');                          // 冷氣機
+      else if (r < .5) { f.box(u, h + .75, .5, w * .7, .04, .04, '#8c8a80'); for (let j = -1; j < 2; j++) f.box(u + j * .5, h + .1, .5, .36, .03, .62, pick(['#c85a4a', '#e9e4d6', '#5a86a0', '#d9a441', '#7d9a78'])); } // 晾衫
+      else if (r < .62) { f.box(u, h + .55, .25, w * .6, .4, .18, '#a06a4a'); f.box(u, h + .73, .25, w * .55, .34, .25, '#5f8f4e'); }
+    }
+  }
+  if (!shop) return;                  // 沒有店舖：底層是素牆
+  const m = Math.max(1, Math.round(f.L / 5)), sw = f.L / m;
+  for (let i = 0; i < m; i++) {
+    const u = (i + .5) * sw, c = pick(['#2f6b5b', '#a8392e', '#3a5f7d', '#8a6a2f']);
+    f.box(u, base, .02, sw * .84, .1, 2.6, rnd() < .4 ? '#8d9492' : '#3b3a35');
+    f.box(u - sw * .2, base, .3, sw * .3, .5, .8, pick(['#a5673c', '#c9b48c', '#6f8f86'])); f.box(u - sw * .2, base + .8, .3, sw * .26, .4, .25, pick(['#d9a441', '#c85a4a', '#7fa35c']));
+    f.box(u, base + 2.6, .65, sw * .86, 1.3, .09, c);
+    const name = shop && shop[i]; if (!name) continue;
+    const ry = { S: 0, N: Math.PI, E: Math.PI / 2, W: -Math.PI / 2 }[side], [x, y] = f.at(u, .62); sign(name, x, y, base + 2.78, sw * .8, .8, ry, c, '#fbf1d8');
+    if (i % 2 === 0) { const [a, d] = f.at(u + sw * .38, 1.15); b.box(a, d, base + 4.3, side === 'E' || side === 'W' ? 1.7 : .12, side === 'E' || side === 'W' ? .12 : 1.7, 1.1, c); sign(name, a, d, base + 4.42, 1.55, .86, side === 'E' || side === 'W' ? 0 : Math.PI / 2, c, '#fbf1d8', true); }
+  }
+}
+function estate(b, x0, x1, y0, y1, base, floors, side, color) {   // 屋邨：一格格的長樓
+  const top = base + floors * 2.8 + 1; b.box((x0 + x1) / 2, (y0 + y1) / 2, base - 5, x1 - x0, y1 - y0, top - base + 5, color); blockers.push({ x0, x1, y0, y1, top });
+  const f = face(b, side, x0, x1, y0, y1), n = Math.round(f.L / 2.4), w = f.L / n;
+  for (let k = 1; k < floors; k++) { const h = base + k * 2.8; f.box(f.L / 2, h, .1, f.L, .25, .85, k % 4 ? '#ece6d6' : '#d98f6a'); f.box(f.L / 2, h + .85, .02, f.L, .06, 1.5, '#5d6d70'); for (let i = 0; i <= n; i++) f.box(Math.min(f.L - .1, Math.max(.1, i * w)), h, .12, .22, .3, 2.8, color); }
+}
+function lampShade(b, x, y, h) {      // 街市的紅色燈罩
+  b.box(x, y, h + .3, .02, .02, .5, '#3b3632'); b.cyl(x, y, h, .07, .3, .3, '#d3261c', 12); b.cyl(x, y, h - .07, .08, .08, .1, '#fff1b0', 8);
+}
+function stall(b, s, y, kind) {
+  const x = s * 3.5, C = { veg: ['#5c9643', '#7fb35a', '#c85a4a', '#e0913c'], fish: ['#8fb0bf', '#c9d6da', '#b4695f', '#dfe6ea'], cake: ['#c98f55', '#e9ddc0', '#7a3a28', '#e58fa6'] }[kind];
+  b.box(x, y, 0, 1.5, 3, .75, '#8a6f52'); b.box(x - s * .76, y, .1, .03, 2.9, .55, pick(['#2f6b5b', '#3a5f7d']));
+  for (let i = 0; i < 4; i++) for (let j = 0; j < 2; j++) { const cx = x + (j - .5) * .7, cy = y + (i - 1.5) * .72, c = C[(i + j) % 4]; b.box(cx, cy, .75, .62, .64, .12, '#dccfb2'); for (let k = 0; k < 5; k++) b.box(cx + (rnd() - .5) * .38, cy + (rnd() - .5) * .4, .86, .17, .17, .06 + rnd() * .1, c); }
+  for (const d of [-1.6, 1.6]) b.box(x + s * .75, y + d, 0, .07, .07, 2.75, '#6c6f6c');
+  for (let i = 0; i < 6; i++) b.quad(V(x + s * .9, y - 1.8 + i * .6, 2.75), V(x + s * .9, y - 1.2 + i * .6, 2.75), V(x - s * .95, y - 1.2 + i * .6, 2.4), V(x - s * .95, y - 1.8 + i * .6, 2.4), i % 2 ? '#f0e8d4' : '#2f7a63');
+  for (const d of [-.8, .8]) lampShade(b, x - s * .55, y + d, 1.75);
+  blockers.push({ x0: x - .8, x1: x + .8, y0: y - 1.6, y1: y + 1.6, top: 2.7 });
+}
+function town(b) {
+  // 街市
+  ['veg', 'fish', 'cake', 'veg', 'fish'].forEach((k, i) => { stall(b, -1, -4 + i * 4.2, k); stall(b, 1, -4 + i * 4.2, ['cake', 'veg', 'fish', 'veg', 'cake'][i]); });
+  tongLau(b, -9, 9, -24, -13, 0, 5, 'N', '#cdb79a', ['福隆街市', '慢記粥麵', '街尾士多']);
+  // 街道兩旁的唐樓
+  const A = [['#d9b8a0', 5, ['三步冰室', '月光文具']], ['#a9bfae', 4, ['十八梯五金', '阿嫦裁縫']], ['#dccb9c', 6, ['有記鞋店', '']], ['#b7c3c9', 4, ['雨傘佬', '老友茶莊']], ['#d6a58c', 5, ['慢行雜貨', '一格藥房']]];
+  A.forEach(([c, n, s], i) => tongLau(b, -17, -7, -10 + i * 11, .6 + i * 11, 0, n, 'E', c, s));
+  const B2 = [['#b9c7b0', 6, ['大光燈飾', '蓮香麵包']], ['#dcc3a2', 4, ['半日閒理髮', '小巷玩具']], ['#c3b2bd', 5, ['', '好彩鐘錶']], ['#d9c79f', 4, ['水邊魚蛋', '阿添傘廠']], ['#a7bcc2', 6, ['四方眼鏡', '夜香花店']]];
+  B2.forEach(([c, n, s], i) => tongLau(b, 7, 17, -10 + i * 11, .6 + i * 11, 0, n, 'W', c, s));
+  // 斜坡外側的樓：留出椅子 3 前面的空間
+  tongLau(b, 29, 38, 69, 79.5, 2.1, 3, 'W', '#cfd8cd'); tongLau(b, 29, 38, 80, 91, 2.9, 4, 'W', '#e2dac6');
+  tongLau(b, 42, 54, 65, 90, 1.5, 6, 'W', '#c5b5a4', []);
+  // 屋邨
+  estate(b, -14, 14, 101.6, 110, 5, 11, 'S', '#b9cbc6'); estate(b, 19, 44, 104, 112, 5, 14, 'S', '#d9c3a6'); estate(b, -46, -20, 106, 114, 5, 15, 'S', '#c9b7b4');
+  estate(b, -44, -34, 66, 92, 0, 12, 'E', '#bccad0');
+  // 朋友家的門口
+  b.box(0, 101.5, 5, 2.6, .3, 2.9, '#efe7d3'); b.box(0, 101.4, 5, 1.7, .3, 2.4, '#7d3b32'); b.box(0, 101.2, 5, .05, .06, 2.4, '#d9a441'); b.box(0, 100.95, 7.75, 3.4, 1.4, .14, '#2f6b5b');
+  sign('平安樓', 0, 100.2, 7.95, 2.4, .8, 0, '#2f6b5b', '#fbf1d8');
+  for (const s of [-1, 1]) { b.cyl(s * 1.45, 101, 5, .24, .18, .4, '#b5603f'); b.box(s * 1.45, 101, 5.4, .45, .45, .5, '#4f8a4a'); }
+  // 椅子 1 旁的巴士站牌
+  b.box(-3.1, 42.4, 0, .08, .08, 2.7, '#5a5f5e'); b.box(-3.1, 42.4, 2, .7, .08, .75, '#c23b2e'); sign('巴士站', -3.1, 42.33, 2.2, .64, .34, 0, '#c23b2e', '#fbf1d8');
+  // 椅子 2 後面的花圃
+  for (let i = 0; i < 46; i++) { const x = -3.8 - rnd() * 4.5, y = 67 + rnd() * 6, s = .35 + rnd() * .35; b.box(x, y, 0, s, s, .3 + rnd() * .3, pick(['#5f8f4e', '#76a35a', '#4c7d45'])); if (rnd() < .5) b.box(x, y, .45, .12, .12, .2, pick(['#e58fa6', '#efc53f', '#f3ecd9'])); }
+  // 中間的矮花圃：全部低於地面以上 0.5 公尺
+  for (let i = 0; i < 210; i++) { const x = 2.8 + rnd() * 14.4, y = 72.7 + rnd() * 14.6, h = gardenH(x, y), s = .4 + rnd() * .5, t = .14 + rnd() * .12; b.box(x, y, h - .1, s, s, t + .1, pick(['#5f8f4e', '#76a35a', '#4c7d45', '#8aae5e'])); if (rnd() < .4) b.box(x, y, h + t, .13, .13, .08, pick(['#e58fa6', '#efc53f', '#f3ecd9', '#d0573f'])); }
+  // 左邊山坡的樹（不在岔路視線內）
+  for (const [x, y] of [[-13, 79], [-18, 74], [-9, 86], [-21, 84], [-15, 90], [-26, 78], [-12, 96], [-24, 95]]) { const h = y > 92 ? 5 : leftHillH(x, y), k = .9 + rnd() * .4; b.cyl(x, y, h - .1, .16, .24, 2.4 * k, '#7a5a3e', 7); b.box(x, y, h + 2 * k, 2.6 * k, 2.6 * k, 1.5 * k, '#5c8c4c', rnd()); b.box(x + .3, y, h + 3.3 * k, 1.7 * k, 1.8 * k, 1.1 * k, '#73a35a', rnd()); }
+  // 街燈
+  for (const [x, y] of [[-4.6, 22], [4.6, 30], [-4.6, 45], [5, 65.5]]) { b.cyl(x, y, 0, .06, .09, 5.4, '#4d5553', 8); b.box(x - Math.sign(x) * .5, y, 5.35, 1.3, .16, .1, '#4d5553'); b.box(x - Math.sign(x) * .95, y, 5.27, .5, .22, .08, '#fff1c4'); }
+}
+const world = (() => {
+  const b = new Builder(), PAVE = '#b9b3a6', PATH = '#d3cabb', SLOPE = '#c9c3b4', WALL = '#a8a294';
+  // 平地、步道、車道
+  b.surf(-60, 60, -40, 68, 1, 1, () => -.06, PAVE);
+  b.surf(-60, -2, 68, 92, 1, 12, (x, y) => leftHillH(x, y) - .06, '#93a878');
+  b.surf(-2, 2, -6, 47, 1, 1, () => 0, PATH);
+  b.surf(-60, 60, 47, 63, 1, 1, () => -.03, '#6d6f70');
+  for (let y = 47.5; y < 63; y += 1) b.surf(-2, 2, y - .02, y + .5, 1, 1, () => -.005, '#f1ede2');
+  b.surf(-2, 2, 63, 70, 1, 1, () => 0, PATH);
+  b.surf(-2, 60, 68, 92, 1, 1, () => -.12, PAVE);
+  // 樓梯
+  const N = 33;
+  for (let i = 0; i < N; i++) {
+    const d = 20 / N, y = 70 + (i + .5) * d, h = (i + .5) * 5 / N;
+    b.box(0, y, -.1, 4, d, h + .1, i % 2 ? '#c4bba9' : '#cfc6b5');
+    b.box(0, y - d / 2 + .05, h - .004, 4, .07, .012, '#8d8576');
+  }
+  // 斜坡 3 段
+  b.surf(0, 2, 68, 70, 2, 2, (x, y) => slopeH(x, y) + .004, SLOPE);
+  b.surf(2, 18, 68, 72, 16, 1, slopeH, SLOPE);
+  b.surf(18.001, 22, 68, 71.999, 10, 10, slopeH, SLOPE);
+  b.surf(18, 25, 72, 88, 1, 16, (x, y) => (y - 50) / 12, SLOPE);
+  b.surf(18.001, 22, 88.001, 92, 10, 10, slopeH, SLOPE);
+  b.surf(2, 18, 88, 92, 16, 1, slopeH, SLOPE);
+  b.surf(0, 2, 90, 92, 2, 2, (x, y) => slopeH(x, y) + .004, SLOPE);
+  b.surf(-2, 0, 90, 92, 1, 1, () => 5, PATH);
+  b.wall(0, 68, 22, 68, 22, slopeH, -.1, WALL);
+  b.wall(2, 72, 18, 72, 16, slopeH, -.1, WALL);
+  b.wall(2, 88, 2, 90, 2, () => 5, 4.2, WALL); b.wall(2, 70, 2, 72, 2, (x, y) => (y - 70) / 4, -.1, WALL); b.wall(-2, 90, 2, 90, 1, () => 5, 4.7, '#cfc6b5');
+  b.wall(18, 72, 18, 88, 16, (x, y) => (y - 50) / 12, -.1, WALL);
+  b.wall(2, 88, 18, 88, 16, slopeH, -.1, WALL);
+  // 中間的矮花圃（從地面算起不超過 0.5 公尺）
+  b.surf(2, 18, 72, 88, 8, 8, gardenH, '#8fa86e');
+  // 斜坡右側、最高處
+  b.surf(22, 60, 68, 72, 1, 1, (x, y) => slopeH(22, y), PAVE);
+  b.surf(25, 60, 72, 88, 1, 8, (x, y) => (y - 50) / 12, PAVE);
+  b.surf(22, 60, 88, 92, 1, 2, (x, y) => slopeH(22, y), PAVE);
+  b.wall(22, 68, 60, 68, 1, () => slopeH(22, 68), -.1, WALL);
+  b.wall(2, 92, 60, 92, 4, () => 5, 3, WALL); b.wall(-60, 92, -2, 92, 1, () => 4.97, 4.6, WALL);
+  b.surf(-60, 60, 92, 150, 1, 1, () => 4.97, PAVE);
+  b.surf(-2, 2, 92, 101.5, 1, 1, () => 5, PATH);
+  // 護欄
+  const st = (x, y) => (y - 70) / 4;
+  b.rail(-2, 70.3, -2, 90, st); b.rail(2, 70.3, 2, 89.7, st);
+  b.rail(2, 68, 22, 68, slopeH); b.rail(2, 72, 18, 72, slopeH);
+  b.rail(22, 68, 22, 72, slopeH); b.rail(22, 72, 22, 78.2, slopeH); b.rail(22, 81.8, 22, 88, slopeH); b.rail(22, 88, 22, 92, slopeH);
+  b.rail(18, 72, 18, 88, (x, y) => (y - 50) / 12);
+  b.rail(2, 88, 18, 88, slopeH); b.rail(2, 92, 22, 92, slopeH);
+  b.rail(-2, 90, -2, 100, () => 5); b.rail(2, 92, 2, 100, () => 5);
+  town(b);
+  // 座位 1：巴士站
+  b.box(-3.1, 40, .37, .5, 2.4, .08, '#3f7f6d');
+  for (const y of [39, 41]) b.box(-3.1, y, 0, .3, .1, .4, '#5a5f5e');
+  // 座位 2：花圃邊的矮牆
+  b.box(-3.15, 70, 0, .6, 5, .45, '#b99b83');
+  // 座位 3：長椅
+  for (let i = 0; i < 3; i++) b.box(22.85 + i * .17, 80, 2.89, .14, 2.2, .06, '#a5673c');
+  for (const h of [3.1, 3.27]) b.box(23.32, 80, h, .06, 2.2, .12, '#a5673c');
+  for (const y of [79.1, 80.9]) { b.box(23.05, y, 2.5, .5, .08, .4, '#444b4a'); b.box(23.37, y, 2.5, .06, .08, .9, '#444b4a'); }
+  return b;
+})();
+const worldMesh = world.buildStatic(); scene.add(worldMesh);
+// 招牌：文字直接畫在 1 張畫布上，不用外部圖片
+(() => {
+  const names = [...new Map(signs.map(s => [s.text + s.bg, s])).values()], cv = document.createElement('canvas'), W = 256, H = 128, cols = 4;
+  cv.width = 1024; cv.height = 1024; const x = cv.getContext('2d'); x.textAlign = 'center'; x.textBaseline = 'middle';
+  names.forEach((s, i) => { const X = i % cols * W, Y = Math.floor(i / cols) * H; x.fillStyle = s.bg; x.fillRect(X, Y, W, H); x.strokeStyle = s.fg; x.lineWidth = 4; x.strokeRect(X + 7, Y + 7, W - 14, H - 14); x.fillStyle = s.fg; x.font = `700 ${s.text.length > 4 ? 44 : 54}px "PingFang HK","Noto Sans TC","Microsoft JhengHei",sans-serif`; x.fillText(s.text, X + W / 2, Y + H / 2 + 3, W - 28); });
+  const pos = [], uv = [], v = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0);
+  for (const s of signs) {
+    const i = names.findIndex(n => n.text + n.bg === s.text + s.bg), u0 = i % cols / cols, v1 = 1 - Math.floor(i / cols) / 8, q = [[-1, 0, 0, 0], [1, 0, 1, 0], [1, 1, 1, 1], [-1, 0, 0, 0], [1, 1, 1, 1], [-1, 1, 0, 1]];
+    for (const r of s.both ? [0, Math.PI] : [0]) for (const [a, h, p, w] of q) { v.set(a * s.w / 2, h * s.t, .075).applyAxisAngle(up, s.ry + r); pos.push(v.x + s.x, v.y + s.h, v.z - s.y); uv.push(u0 + p / cols, v1 - (1 - w) / 8); }
+  }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; scene.add(new THREE.Mesh(g, new THREE.MeshBasicMaterial({ map: t })));
+})();
+
+/* ===== 角色：方塊組成，面向 -z。正的角度 = 手腳往前 ===== */
+function makePerson(o) {
+  const mat = c => new THREE.MeshLambertMaterial({ color: c });
+  const box = (p, w, h, d, x, y, z, c) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat(c)); m.position.set(x, y, z); p.add(m); return m; };
+  const grp = (p, x, y, z) => { const g = new THREE.Group(); g.position.set(x, y, z); p.add(g); return g; };
+  const root = new THREE.Group(), hip = grp(root, 0, .8, 0), spine = grp(hip, 0, 0, 0);
+  box(hip, .38, .16, .25, 0, 0, 0, o.pants);
+  box(spine, .42, .5, .26, 0, .3, 0, o.shirt);
+  box(spine, .455, .4, .29, 0, .29, .012, o.vest);
+  box(spine, .12, .42, .02, 0, .3, -.139, o.shirt);
+  const head = grp(spine, 0, .57, 0);
+  box(head, .12, .08, .12, 0, .02, 0, o.skin);
+  box(head, .27, .28, .27, 0, .19, 0, o.skin);
+  box(head, .29, .17, .16, 0, .23, .08, o.hair);
+  box(head, .29, .07, .29, 0, .335, 0, o.hat || o.hair);
+  if (o.hat) box(head, .26, .03, .12, 0, .315, -.18, o.hat);
+  for (const s of [-1, 1]) { box(head, .035, .04, .01, s * .06, .2, -.137, '#2b2a26'); box(head, .06, .015, .012, s * .06, .24, -.137, o.hair); }
+  box(head, .08, .014, .01, 0, .11, -.137, '#a5614e');
+  const limb = (p, x, y, l, c, c2) => {
+    const a = grp(p, x, y, 0); box(a, .125, l, .13, 0, -l / 2 + .03, 0, c);
+    const j = grp(a, 0, -l + .02, 0); box(j, .11, l - .02, .115, 0, -l / 2 + .03, 0, c2);
+    return [a, j];
+  };
+  const [lA, lE] = limb(spine, -.275, .5, .3, o.shirt, o.shirt), [rA, rE] = limb(spine, .275, .5, .3, o.shirt, o.shirt);
+  const [lL, lK] = limb(hip, -.105, -.03, .39, o.pants, o.pants), [rL, rK] = limb(hip, .105, -.03, .39, o.pants, o.pants);
+  for (const e of [lE, rE]) box(e, .1, .1, .1, 0, -.3, 0, o.skin);
+  for (const k of [lK, rK]) box(k, .13, .08, .26, 0, -.36, -.05, '#3b3632');
+  const grip = [grp(rE, 0, -.33, 0), grp(lE, 0, -.33, 0)];
+  const J = { bend: 0, headX: 0, headY: 0, lA: 0, lE: .15, rA: 0, rE: .15, lL: 0, lK: 0, rL: 0, rK: 0, drop: 0 };
+  function apply(t, k) {           // 平滑靠近目標姿勢
+    for (const q in J) J[q] += ((t[q] ?? 0) - J[q]) * k;
+    spine.rotation.x = -J.bend; head.rotation.set(-J.headX, J.headY, 0);
+    lA.rotation.x = J.lA; lE.rotation.x = J.lE; rA.rotation.x = J.rA; rE.rotation.x = J.rE;
+    lL.rotation.x = J.lL; lK.rotation.x = J.lK; rL.rotation.x = J.rL; rK.rotation.x = J.rK;
+    hip.position.y = .8 - J.drop;
+  }
+  apply(J, 1);
+  // 讓袋子永遠垂直向下
+  const q = new THREE.Quaternion(), qr = new THREE.Quaternion();
+  const hang = () => { root.updateMatrixWorld(); root.getWorldQuaternion(qr); for (const g of grip) { g.parent.getWorldQuaternion(q).invert(); g.quaternion.copy(q.multiply(qr)); } };
+  return { root, grip, apply, J, hang };
+}
+const hero = makePerson({ shirt: '#e8e0cf', vest: '#38658a', pants: '#5c5548', skin: '#e2b592', hair: '#d9d6cf', hat: '#7a5a3e' });
+scene.add(hero.root);
+const blob = new THREE.Mesh(new THREE.CircleGeometry(.42, 20), new THREE.MeshBasicMaterial({ color: '#1d1a14', transparent: true, opacity: .28, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }));
+scene.add(blob);
+
+/* ===== 菜 ===== */
+const ITEMS = { choy: '菜心', fish: '魚', cake: '砵仔糕' };
+function drawItem(b, id, h) {         // 露在袋口的部分，也用在結局的桌上
+  if (id === 'choy') { for (const [x, y, c] of [[-.05, 0, '#4f8a3c'], [.05, .02, '#6aa04a'], [0, -.03, '#5c9643']]) b.box(x, y, h, .09, .08, .2, c); b.box(0, 0, h + .2, .06, .05, .05, '#efc53f'); }
+  if (id === 'fish') { b.box(0, 0, h, .08, .06, .16, '#7fa3b5'); b.box(0, 0, h + .16, .2, .04, .08, '#5d8296'); }
+  if (id === 'cake') for (const x of [-.06, .06]) { b.cyl(x, 0, h, .06, .045, .07, '#5b86a8'); b.cyl(x, 0, h + .07, .052, .052, .02, '#c98f55'); }
+}
+const BAG = { choy: '#d0392b', fish: '#dfe6ea', cake: '#e58fa6' };
+function makeBag(id) {
+  const b = new Builder(); b.box(0, 0, -.42, .24, .15, .28, BAG[id]);
+  for (const s of [-.07, .07]) b.box(0, s, -.14, .05, .012, .15, BAG[id]);
+  drawItem(b, id, -.15); return b.build();
+}
+const bagMesh = Object.fromEntries(Object.keys(ITEMS).map(id => [id, makeBag(id)]));
+function refreshBags() {              // 1 樣 1 個袋子
+  for (const m of Object.values(bagMesh)) m.removeFromParent();
+  const slot = [[0, .1, .03], [1, -.1, .03], [0, .33, -.06]];
+  [...G.items].forEach((id, i) => { const [hand, x, z] = slot[i]; bagMesh[id].position.set(x, 0, z); hero.grip[hand].add(bagMesh[id]); });
+}
+
+/* ===== 朋友家（結局畫面） ===== */
+const ROOM_Y = -400, friend = makePerson({ shirt: '#d9c7b8', vest: '#8c4f5a', pants: '#4b4a55', skin: '#dda985', hair: '#b9b4ac' });
+const table = {};
+(() => {
+  const b = new Builder(), y = ROOM_Y;
+  b.box(0, y, -.1, 14, 8, .1, '#b98f68'); for (let i = -6; i <= 6; i++) b.box(i, y, 0, .03, 8, .003, '#a37c58');
+  b.box(0, y + 2.6, 0, 14, .1, 6, '#e6dcc2'); b.box(0, y + 2.54, 0, 14, .04, 1.05, '#7fa08c');
+  b.box(-1.5, y + 2.52, 1.45, 1.5, .06, 1.25, '#7d5b3e'); b.box(-1.5, y + 2.49, 1.52, 1.36, .05, 1.1, '#cfe6ea'); b.box(-1.5, y + 2.46, 1.52, .05, .05, 1.1, '#7d5b3e');
+  b.box(1.45, y + 2.3, 0, 1.15, .5, 1.05, '#8a5f3f'); b.box(1.45, y + 2.04, .1, .5, .02, .85, '#7a5236'); b.box(1.25, y + 2.3, 1.05, .22, .16, .3, '#c23b2e'); b.box(1.65, y + 2.3, 1.05, .3, .2, .22, '#efe6d0');
+  b.box(.35, y + 2.52, 1.7, .5, .04, .65, '#fffaf0'); b.box(.35, y + 2.49, 2.2, .5, .02, .15, '#c23b2e');
+  b.cyl(0, y, .68, .62, .62, .05, '#a5673c', 24); b.cyl(0, y, 0, .07, .07, .68, '#6f4a30'); b.cyl(0, y, 0, .3, .34, .05, '#6f4a30', 16);
+  for (const x of [-1.05, 1.05]) { b.cyl(x, y, .42, .22, .22, .05, '#c23b2e', 16); for (const [i, j] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) b.box(x + i * .13, y + j * .13, 0, .04, .04, .42, '#54483c'); }
+  for (const x of [-.36, .36]) b.cyl(x, y - .14, .73, .045, .035, .08, '#f7f3e8'); b.cyl(0, y + .22, .73, .09, .11, .17, '#5b86a8', 14); b.box(.13, y + .22, .8, .09, .03, .03, '#5b86a8');
+  scene.add(b.buildStatic());
+  Object.keys(ITEMS).forEach((id, i) => { const t = new Builder(); drawItem(t, id, .73); const m = t.build(); m.position.copy(V([-.02, .24, -.24][i], ROOM_Y + [-.2, .16, .2][i], 0)); scene.add(m); table[id] = m; });
+  friend.root.position.copy(V(-1.05, y, 0)); friend.root.rotation.y = -90 * RAD; scene.add(friend.root);
+})();
+const SEATED = { bend: .1, lL: 1.5, rL: 1.5, lK: -1.5, rK: -1.5, lA: .75, rA: .75, lE: .35, rE: .35, drop: .25 };
+
+/* ===== 車子和行人燈 ===== */
+const cars = [];
+const sigRed = new THREE.MeshBasicMaterial(), sigGreen = new THREE.MeshBasicMaterial();
+(() => {
+  const LANES = [[49, -1], [53, -1], [57, 1], [61, 1]], COL = ['#c23b2e', '#e9e4d6', '#4a7f9b', '#d9a441', '#c23b2e', '#6f7f6a', '#e9e4d6', '#38485a'];
+  LANES.forEach(([y, dir], i) => [0, 1].forEach(j => {
+    const b = new Builder(), c = COL[i * 2 + j];
+    b.box(0, 0, .3, 4.2, 1.75, .6, c); b.box(-.15, 0, .9, 2.3, 1.55, .55, '#35424a'); b.box(-.15, 0, 1.45, 2.2, 1.5, .07, c === '#c23b2e' ? '#d8d6cf' : c);
+    for (const x of [-1.3, 1.3]) for (const s of [-.8, .8]) b.box(x, s, 0, .62, .2, .62, '#26282a');
+    for (const s of [-.6, .6]) { b.box(2.1, s, .5, .04, .3, .16, '#fff3c4'); b.box(-2.1, s, .5, .04, .3, .16, '#a03028'); }
+    const mesh = b.build(); mesh.rotation.y = dir > 0 ? 0 : Math.PI; scene.add(mesh);
+    cars.push({ mesh, y, dir, lane: i, u0: -48 + j * 46 + i * 7, u: 0, v: 0 });
+  }));
+  const poles = new Builder();
+  for (const [y, f] of [[46.3, 1], [63.7, -1]]) {
+    poles.box(2.45, y, 0, .1, .1, 2.2, '#4d5553'); poles.box(2.45, y, 2.1, .5, .22, 1, '#2f3534');
+    for (const [h, m] of [[2.62, sigRed], [2.16, sigGreen]]) { const l = new THREE.Mesh(new THREE.BoxGeometry(.36, .36, .06), m); l.position.copy(V(2.45, y + f * .12, h + .18)); scene.add(l); }
+  }
+  scene.add(poles.build());
+})();
+const cycle = () => CONFIG.greenTime + CONFIG.redTime;
+const sigTime = () => (G.time + G.sigOffset) % cycle();
+const isGreen = () => sigTime() < CONFIG.greenTime;
+const onRoad = y => y > CONFIG.road.y0 && y < CONFIG.road.y1;
+function carsStep(dt) {
+  const t = sigTime(), hold = G.phase === 'play' && (isGreen() || onRoad(G.y) || t < CONFIG.greenTime + 1 || t > cycle() - CONFIG.carClearTime);
+  for (const c of cars) {
+    let limit = Infinity; const front = c.u + 2.1, d = -4 - front;     // 停車線在斑馬線外
+    if (hold && d > -.3 && c.v * c.v / 16 <= d + .3) limit = Math.max(0, d);
+    for (const o of cars) if (o !== c && o.lane === c.lane && o.u > c.u) limit = Math.min(limit, Math.max(0, o.u - c.u - 5.8));
+    const target = Math.min(CONFIG.carSpeed, Math.sqrt(12 * limit));
+    c.v = target > c.v ? Math.min(target, c.v + 4 * dt) : target;
+    c.u += c.v * dt; if (c.u > 55) c.u -= 110;
+  }
+}
+
+/* ===== 遊戲狀態 ===== */
+const G = {};
+function resetGame() {
+  Object.assign(G, { phase: 'market', ending: null, paused: false, x: 0, y: 0, h: 0, face: 0, moving: false, walkT: 0, clock: 0, time: 0,
+    mode: 'walk', modeT: 0, seat: -1, from: null, cross: null, sigOffset: 0, stamina: CONFIG.staminaMax, exhausted: false, items: new Set(), sits: 0, pants: 0 });
+  refreshBags(); for (const e of document.querySelectorAll('.item')) markItem(e);
+  for (const c of cars) { c.u = c.u0; c.v = CONFIG.carSpeed; }
+  Object.assign(cam, { yaw: 0, pitch: CONFIG.camPitch, dist: CONFIG.camDist, distT: CONFIG.camDist, fovT: 0, auto: null });
+}
+
+function markItem(e) {
+  const on = G.items.has(e.dataset.item); e.setAttribute('aria-pressed', on);
+  e.querySelector('small').textContent = on ? '已拿' : e.dataset.item === 'cake' ? '朋友愛吃' : '';
+}
+for (const e of document.querySelectorAll('.item')) e.addEventListener('click', () => {
+  if (G.phase !== 'market') return;
+  const id = e.dataset.item; G.items.has(id) ? G.items.delete(id) : G.items.add(id); markItem(e); refreshBags();
+});
+$('start').addEventListener('click', () => { G.phase = 'market'; });
+$('go').addEventListener('click', e => { G.phase = 'play'; keys.clear(); e.currentTarget.blur(); });
+$('again').addEventListener('click', resetGame);
+
+const ENDINGS = {
+  empty: '人來就好，坐啦。', food: '你還買菜來？很重吧，快坐。', cake: '你還記得我愛吃這個。',
+  late: '我還以為你不來了。', giveup: '沒關係，下次吧。',
+};
+const minSec = s => { const m = Math.floor(s / 60), r = s % 60; return m ? (r ? `${m} 分 ${r} 秒` : `${m} 分鐘`) : `${r} 秒`; };
+function finish(kind) {
+  G.phase = 'end'; G.moving = false; G.cross = null;
+  G.ending = kind === 'giveup' ? 'giveup' : G.time > CONFIG.appointmentTime ? 'late' : G.items.has('cake') ? 'cake' : G.items.size ? 'food' : 'empty';
+  $('endText').textContent = `「${ENDINGS[G.ending]}」`;
+  $('endMore').textContent = kind === 'giveup' ? '' : '「我也想去找你，就是怕走得慢，拖累你。」'; $('endMore').hidden = kind === 'giveup';
+  $('stats').innerHTML = [`走了 ${minSec(Math.floor(G.time))}`, `坐了 ${G.sits} 次`, `喘氣 ${G.pants} 次`].map(t => `<li>${t}</li>`).join('');
+}
+
+// 打電話：確認時整個遊戲暫停
+function askPhone(open) {
+  if (open && (G.phase !== 'play' || G.paused)) return;
+  G.paused = open; $('ask').hidden = !open; keys.clear(); stickEnd();
+  if (open) $('askNo').focus(); else document.activeElement?.blur();
+}
+$('phone').addEventListener('click', () => askPhone(true));
+$('askNo').addEventListener('click', () => askPhone(false));
+$('askYes').addEventListener('click', () => { askPhone(false); finish('giveup'); });
+
+/* ===== 輸入 ===== */
+const keys = new Set(), stick = { x: 0, y: 0 };
+const MOVE = { KeyW: [0, 1], ArrowUp: [0, 1], KeyS: [0, -1], ArrowDown: [0, -1], KeyA: [-1, 0], ArrowLeft: [-1, 0], KeyD: [1, 0], ArrowRight: [1, 0] };
+addEventListener('keydown', e => {
+  if (e.code === 'KeyP' && !e.repeat) askPhone(true);
+  if (e.code === 'Escape' && G.paused) askPhone(false);
+});
+addEventListener('keydown', e => { if (e.code === 'KeyE' && !e.repeat) sitButton(); });
+addEventListener('keydown', e => { if (MOVE[e.code]) { keys.add(e.code); e.preventDefault(); } });
+addEventListener('keyup', e => keys.delete(e.code));
+addEventListener('blur', () => keys.clear());
+function inputVec() {               // 以鏡頭方向為準，長度 0 或 1
+  let mx = stick.x, my = stick.y;
+  for (const k of keys) { mx += MOVE[k][0]; my += MOVE[k][1]; }
+  const l = Math.hypot(mx, my); if (l < .2) return null;
+  mx /= l; my /= l; const s = Math.sin(cam.yaw * RAD), c = Math.cos(cam.yaw * RAD);
+  return { x: my * s + mx * c, y: my * c - mx * s };
+}
+const cam = { yaw: 0, pitch: CONFIG.camPitch, dist: CONFIG.camDist, look: new THREE.Vector3() };
+let dragId = null, dragX = 0, dragY = 0;
+canvas.addEventListener('pointerdown', e => {
+  if (dragId !== null) return;
+  dragId = e.pointerId; dragX = e.clientX; dragY = e.clientY;
+  try { canvas.setPointerCapture(e.pointerId); } catch {}
+});
+canvas.addEventListener('pointermove', e => {
+  if (e.pointerId !== dragId) return;
+  cam.auto = null;                  // 玩家自己轉鏡頭後，就不再自動轉
+  cam.yaw += (e.clientX - dragX) * CONFIG.dragSpeed; cam.pitch = clamp(cam.pitch + (e.clientY - dragY) * CONFIG.dragSpeed * .7, 2, 60);
+  dragX = e.clientX; dragY = e.clientY;
+});
+for (const t of ['pointerup', 'pointercancel']) canvas.addEventListener(t, e => { if (e.pointerId === dragId) dragId = null; });
+canvas.addEventListener('contextmenu', e => e.preventDefault());
+
+const hasTouch = navigator.maxTouchPoints > 0 || matchMedia('(pointer:coarse)').matches;
+const stickEl = $('stick'), knob = $('knob'); let stickId = null;
+function stickMove(e) {
+  const r = stickEl.getBoundingClientRect(), R = r.width / 2;
+  let x = (e.clientX - r.left - R) / R, y = (e.clientY - r.top - R) / R; const l = Math.hypot(x, y);
+  if (l > 1) { x /= l; y /= l; }
+  stick.x = x; stick.y = -y; knob.style.transform = `translate(${x * 40}px,${y * 40}px)`;
+}
+function stickEnd() { stickId = null; stick.x = stick.y = 0; knob.style.transform = ''; }
+stickEl.addEventListener('pointerdown', e => { if (stickId !== null) return; stickId = e.pointerId; try { stickEl.setPointerCapture(stickId); } catch {} stickMove(e); });
+stickEl.addEventListener('pointermove', e => { if (e.pointerId === stickId) stickMove(e); });
+for (const t of ['pointerup', 'pointercancel']) stickEl.addEventListener(t, e => { if (e.pointerId === stickId) stickEnd(); });
+
+/* ===== 規則 ===== */
+function tryMove(dir, dt) {         // 回傳有沒有真的移動
+  const s = CONFIG.walkSpeed * dt, ox = G.x, oy = G.y;
+  const nx = G.x + dir.x * s, ny = G.y + dir.y * s;
+  if (walkable(nx, ny)) { G.x = nx; G.y = ny; }
+  else if (walkable(nx, G.y)) G.x = nx;
+  else if (walkable(G.x, ny)) G.y = ny;
+  return Math.hypot(G.x - ox, G.y - oy) > s * .05;
+}
+function drainRate(type) {
+  const f = type === 'stairs' ? CONFIG.stairsFactor : type === 'slope' ? CONFIG.slopeFactor : 1;
+  return CONFIG.drainFlat * f * (1 + CONFIG.itemExtra * G.items.size);
+}
+function step(dt) {
+  G.moving = false;
+  if (G.paused) return;
+  G.clock += dt; carsStep(dt);
+  if (G.phase !== 'play') return;
+  G.time += dt;
+  if (G.mode !== 'walk') return sitStep(dt);
+  if (G.stamina <= 0 && !G.exhausted) { G.stamina = 0; G.exhausted = true; G.pants++; }
+  if (G.exhausted) {                // 喘氣：到 20 才能再走
+    G.stamina += CONFIG.pantRecover * dt;
+    if (G.stamina >= CONFIG.pantUntil) { G.stamina = CONFIG.pantUntil; G.exhausted = false; }
+    return;
+  }
+  const dir = inputVec();
+  if (!dir) G.cross = null;
+  else if (!atKerb(dir, dt)) walk(dir, dt);
+}
+// 踏出馬路前：紅燈停在路邊；綠燈先「扶穩 → 看路」1.2 秒
+function atKerb(dir, dt) {
+  const { y0, y1 } = CONFIG.road, kerb = dir.y > 0 && G.y <= y0 ? y0 : dir.y < 0 && G.y >= y1 ? y1 : null;
+  const close = kerb !== null && (onRoad(G.y + dir.y * CONFIG.walkSpeed * dt) || Math.abs(dir.y) > .05 && Math.abs(kerb - G.y) < .04);
+  if (!close) { G.cross = null; return false; }
+  G.y = kerb;                       // 站定在路邊，準備時間才不會被重設
+  G.face = dir.y > 0 ? 0 : Math.PI;
+  if (!isGreen()) { G.cross = { state: 'wait', t: 0 }; return true; }
+  if (G.cross?.state !== 'prep') G.cross = { state: 'prep', t: 0 };
+  G.cross.t += dt;
+  if (G.cross.t < CONFIG.crossPrepTime) return true;
+  G.cross = null; return false;
+}
+function seatNear() { return CONFIG.seats.findIndex(s => Math.hypot(s.x - G.x, s.y - G.y) <= CONFIG.seatRange); }
+const canStand = () => G.mode === 'seated' && !G.exhausted;
+function sitButton() {
+  if (G.phase !== 'play' || G.paused) return;
+  if (G.mode === 'walk') {
+    const i = seatNear(); if (i < 0) return;
+    Object.assign(G, { mode: 'sitDown', modeT: 0, seat: i, from: { x: G.x, y: G.y } });
+    G.face = CONFIG.seats[i].face * RAD;
+    if (i === 1) fitForkView();
+  } else if (canStand()) { Object.assign(G, { mode: 'standUp', modeT: 0 }); cam.auto = null; cam.distT = CONFIG.camDist; cam.fovT = 0; }
+}
+function sitStep(dt) {
+  const s = CONFIG.seats[G.seat]; G.modeT += dt;
+  if (G.mode === 'sitDown') {
+    const k = Math.min(1, G.modeT / CONFIG.sitDownTime); G.x = lerp(G.from.x, s.x, k); G.y = lerp(G.from.y, s.y, k);
+    if (k === 1) { G.mode = 'seated'; G.sits++; }
+  } else if (G.mode === 'seated') {
+    G.stamina = Math.min(CONFIG.staminaMax, G.stamina + CONFIG.sitRecover * dt);
+    if (G.stamina >= CONFIG.pantUntil) G.exhausted = false;
+  } else {
+    const k = Math.min(1, G.modeT / CONFIG.standUpTime); G.x = lerp(s.x, G.from.x, k); G.y = lerp(s.y, G.from.y, k);
+    if (k === 1) { G.mode = 'walk'; G.seat = -1; }
+  }
+}
+function walk(dir, dt) {
+  G.face = Math.atan2(dir.x, dir.y);
+  const type = ground(G.x, G.y).type;
+  G.moving = tryMove(dir, dt);
+  if (G.y >= CONFIG.goalY - .05) return finish('arrive');
+  if (G.moving) { G.walkT += dt; G.stamina = Math.max(0, G.stamina - drainRate(type) * dt); }
+}
+
+/* ===== 畫面更新 ===== */
+let faceShown = 0;
+const say = t => { const e = $('say'); if (e.textContent !== t) e.textContent = t; e.hidden = !t; };
+function updateHud() {
+  $('startCard').hidden = G.phase !== 'start'; $('marketCard').hidden = G.phase !== 'market'; $('endCard').hidden = G.phase !== 'end';
+  $('hud').hidden = G.phase !== 'play'; stickEl.hidden = !hasTouch || G.phase !== 'play';
+  const left = CONFIG.appointmentTime - G.time, tt = left < 0 ? '朋友在等你' : `離約定還有 ${minSec(Math.ceil(left))}`;
+  if ($('timeT').textContent !== tt) $('timeT').textContent = tt;
+  $('fill').style.transform = `scaleX(${G.stamina / CONFIG.staminaMax})`;
+  $('track').setAttribute('aria-valuenow', Math.round(G.stamina));
+  say(G.phase !== 'play' ? '' : G.exhausted ? '先喘口氣' : G.cross ? (G.cross.state === 'wait' ? '紅燈，等一等' : '扶穩，看路') : '');
+  const b = $('sit'), seated = G.mode === 'seated';
+  b.hidden = G.phase !== 'play' || G.paused || !(seated || G.mode === 'walk' && seatNear() >= 0);
+  b.disabled = seated && !canStand(); b.firstChild.textContent = seated ? '站起來' : '坐下';
+}
+function poseHero() {
+  if (G.phase === 'end') return SEATED;
+  if (G.mode === 'sitDown' || G.mode === 'seated') {
+    const tired = G.exhausted || G.stamina < CONFIG.tiredBelow;
+    return { bend: (tired ? .35 : .08) + Math.sin(G.clock * (tired ? 4 : 1.6)) * .02, headX: tired ? -.1 : 0, lL: 1.5, rL: 1.5, lK: -1.5, rK: -1.5, lA: .75, rA: .75, lE: .3, rE: .3, drop: .25 };
+  }
+  if (G.exhausted) { const b = Math.sin(G.clock * 5) * .05; return { bend: .95 + b, headX: -.45, lA: .52 + b, rA: .52 + b, lE: .05, rE: .05, lL: .4, rL: .4, lK: -.75, rK: -.75, drop: .07 }; }
+  const p = G.walkT * 7, s = Math.sin(p);
+  if (G.cross) {                    // 扶穩 → 先看右、再看左
+    const t = G.cross.t, wait = G.cross.state === 'wait';
+    return { bend: .1, rA: 1.05, rE: .35, lE: .2, lA: .1, headX: .05, headY: wait ? Math.sin(G.clock * 1.4) * .8 : t < .3 ? 0 : t < .75 ? -1.05 : 1.05 };
+  }
+  if (G.moving) {
+    // 低於 30：腰更彎，扶膝蓋更頻密
+    const tired = G.stamina < CONFIG.tiredBelow, every = tired ? 2.4 : 9, len = tired ? 1.1 : .7, n = Math.floor(G.walkT / every), knee = G.walkT % every > every - len;
+    const pose = { bend: tired ? .42 : .1, headX: tired ? -.2 : 0, lL: s * (tired ? .4 : .5), rL: -s * (tired ? .4 : .5), lK: -Math.max(0, -Math.cos(p)) * .7, rK: -Math.max(0, Math.cos(p)) * .7,
+      lA: (tired ? .35 : 0) - s * (G.items.size > 1 ? .12 : .4), rA: (tired ? .35 : 0) + s * (G.items.size ? .12 : .4), lE: .3, rE: .3, drop: tired ? .04 : .02 };
+    if (knee) { pose.bend = tired ? .78 : .6; pose.drop = .08; if (n % 2) { pose.rA = .5; pose.rE = .05; } else { pose.lA = .5; pose.lE = .05; } }
+    return pose;
+  }
+  return { bend: .06 + Math.sin(G.clock * 2) * .01, lE: .15, rE: .15 };
+}
+function render(dt) {
+  const gh = G.seat === 2 ? 2.5 : G.seat >= 0 ? 0 : ground(G.x, G.y).h;
+  G.h += (gh - G.h) * Math.min(1, dt * 14);
+  hero.root.position.copy(V(G.x, G.y, G.h));
+  let d = G.face - faceShown; d = Math.atan2(Math.sin(d), Math.cos(d)); faceShown += d * Math.min(1, dt * 10);
+  hero.root.rotation.y = -faceShown;
+  const end = G.phase === 'end';
+  hero.root.visible = G.ending !== 'giveup'; blob.visible = !end;
+  if (end) { hero.root.position.copy(V(1.05, ROOM_Y, 0)); hero.root.rotation.y = 90 * RAD; }
+  for (const id in table) { table[id].visible = end && G.ending !== 'giveup' && G.items.has(id); bagMesh[id].visible = !end; }
+  hero.apply(poseHero(), end ? 1 : Math.min(1, dt * 12)); hero.hang();
+  friend.apply({ ...SEATED, bend: .1 + Math.sin(G.clock * 1.6) * .015, headX: G.ending === 'giveup' ? .18 : 0 }, 1);
+  blob.position.copy(V(G.x, G.y, G.h + .02)); blob.rotation.x = -Math.PI / 2;
+  for (const c of cars) c.mesh.position.copy(V(c.u * c.dir, c.y, -.03));
+  const t = sigTime(), g = isGreen() && G.phase === 'play', blink = g && t > CONFIG.greenTime - 3 && Math.sin(G.clock * 14) < 0;
+  sigRed.color.set(g ? '#4a201c' : '#ff4a36'); sigGreen.color.set(g && !blink ? '#3dff9a' : '#17382a');
+  updateCamera(dt); updateHud();
+  renderer.render(scene, camera);
+}
+// 坐在椅子 2 時，找一個能同時看到樓梯和椅子 3 的角度，任何螢幕比例都適用
+const FORK_POINTS = [[-1.8, 72, .5], [1.8, 72, .5], [-1.8, 90, 5.6], [1.8, 90, 5.6], [23, 78.9, 2.5], [23.4, 81.1, 3.5]].map(p => V(...p));
+const baseFov = () => innerWidth < innerHeight ? 68 : 58;
+function placeCamera(c, t, yaw, pitch, dist) {
+  yaw *= RAD; pitch *= RAD;
+  c.position.set(t.x - Math.sin(yaw) * Math.cos(pitch) * dist, t.y + Math.sin(pitch) * dist, t.z + Math.cos(yaw) * Math.cos(pitch) * dist);
+  c.lookAt(t); c.updateMatrixWorld();
+}
+function fitForkView() {
+  const s = CONFIG.seats[1], t = V(s.x, s.y, s.h + 1.45), c = new THREE.PerspectiveCamera(60, innerWidth / innerHeight, .1, 260), v = new THREE.Vector3();
+  let best = null;
+  for (let dist = 6; dist <= 22; dist += 1) for (let fov = baseFov(); fov <= 80; fov += 4) for (let pitch = 8; pitch <= 20; pitch += 4) for (let yaw = 20; yaw <= 60; yaw += 2) {
+    const cost = (dist - 6) * 3 + (fov - baseFov()) + Math.abs(pitch - 14) * .3;
+    if (best && cost >= best.cost) continue;
+    c.fov = fov; c.updateProjectionMatrix(); placeCamera(c, t, yaw, pitch, dist);
+    if (FORK_POINTS.every(p => { v.copy(p).project(c); return v.z < 1 && Math.abs(v.x) < .93 && v.y < .72 && v.y > -.42; })) best = { cost, dist, fov, pitch, yaw };
+  }
+  best ||= { dist: 22, fov: 80, pitch: 14, yaw: 40 };
+  cam.auto = { yaw: best.yaw, pitch: best.pitch }; cam.distT = best.dist; cam.fovT = best.fov;
+}
+function terrainH(x, y) {
+  if (y < 68) return 0; if (y > 92) return 5; if (x < -2) return leftHillH(x, y);
+  return x < 2 ? clamp((y - 70) / 4, 0, 5) : x < 18 ? Math.max(gardenH(x, clamp(y, 72, 88)), slopeH(x, y)) : (y - 50) / 12;
+}
+// 鏡頭碰到樓就拉近，不穿牆
+function clearDist(t, yaw, pitch, dist) {
+  const dx = -Math.sin(yaw) * Math.cos(pitch), dy = -Math.cos(yaw) * Math.cos(pitch), up = Math.sin(pitch), x = t.x, y = -t.z, r = .35;
+  for (const b of blockers) {
+    let a = 0, z = dist;
+    for (const [p, d, lo, hi] of [[x, dx, b.x0 - r, b.x1 + r], [y, dy, b.y0 - r, b.y1 + r]]) {
+      if (Math.abs(d) < 1e-6) { if (p < lo || p > hi) z = -1; continue; }
+      const m = (lo - p) / d, n = (hi - p) / d; a = Math.max(a, Math.min(m, n)); z = Math.min(z, Math.max(m, n));
+    }
+    if (a < z && t.y + up * a < b.top) dist = Math.max(1.2, Math.min(dist, a));
+  }
+  return dist;
+}
+function updateCamera(dt) {
+  const menu = G.phase === 'start' || G.phase === 'market', port = innerWidth < innerHeight;
+  if (menu || G.phase === 'end') {   // 固定鏡頭，人在卡片上方
+    camera.fov = port ? 50 : 42; camera.updateProjectionMatrix();
+    if (menu) placeCamera(camera, V(0, 0, port ? -.3 : .35), 200, port ? 9 : 6, port ? 6.6 : 5.6);
+    else placeCamera(camera, V(0, ROOM_Y, port ? .1 : .3), 0, 9, port ? 5.6 : 5.2);
+    return;
+  }
+  const k = 1 - Math.exp(-dt * 4);
+  if (cam.auto) { let d = (cam.auto.yaw - cam.yaw) % 360; if (d > 180) d -= 360; if (d < -180) d += 360; cam.yaw += d * k; cam.pitch += (cam.auto.pitch - cam.pitch) * k; }
+  cam.dist += (cam.distT - cam.dist) * k;
+  const f = cam.fovT || baseFov();
+  if (Math.abs(f - camera.fov) > .01) { camera.fov += (f - camera.fov) * k; camera.updateProjectionMatrix(); }
+  const t = V(G.x, G.y, G.h + 1.45), dist = cam.auto ? cam.dist : clearDist(t, cam.yaw * RAD, cam.pitch * RAD, cam.dist);
+  placeCamera(camera, t, cam.yaw, cam.pitch, dist);
+  const low = terrainH(camera.position.x, -camera.position.z) + .35;
+  if (camera.position.y < low) { camera.position.y = low; camera.lookAt(t); camera.updateMatrixWorld(); }
+}
+function resize() {
+  const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false);
+  camera.aspect = w / h; camera.fov = cam.fovT || baseFov(); camera.updateProjectionMatrix();
+  if (cam.auto) fitForkView();
+}
+addEventListener('resize', resize);
+
+$('sit').addEventListener('click', e => { sitButton(); e.currentTarget.blur(); });
+document.body.classList.toggle('touch', hasTouch);
+resetGame(); G.phase = 'start'; resize();
+let last = performance.now(), frames = 0, secT = last, secN = 0;
+document.addEventListener('visibilitychange', () => { secN = -1; });
+function loop(now) {
+  let dt = Math.min(.25, (now - last) / 1000); last = now; frames++;
+  secN++;
+  if (now - secT >= 1000) { if (secN > 0 && document.visibilityState === 'visible' && secT > 0 && now - secT < 1500) adaptQuality(secN / (now - secT) * 1000); secT = now; secN = 0; }
+  const show = dt;
+  const n = Math.max(1, Math.ceil(dt * 60 - .01)); for (let i = 0; i < n; i++) step(dt / n);
+  render(show);
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+// 網址加 ?fps=1：顯示每秒格數。平均和最低只算走路途中，按「出發」時重新計算
+if (new URLSearchParams(location.search).has('fps')) {
+  const el = $('fps'); el.hidden = false; el.textContent = '每秒格數計算中';
+  let t0 = performance.now(), n = 0, sum = 0, time = 0, min = Infinity, skip = 1, prev = t0, worst = 0;
+  $('go').addEventListener('click', () => { sum = time = worst = 0; min = Infinity; skip = 1; t0 = performance.now(); n = 0; });
+  document.addEventListener('visibilitychange', () => { t0 = performance.now(); n = 0; skip = 1; });
+  requestAnimationFrame(function f(now) {
+    n++; const d = now - t0; if (!skip && G.phase === 'play') worst = Math.max(worst, now - prev); prev = now;
+    if (d >= 1000) {
+      const v = n / d * 1000; t0 = now; n = 0;
+      if (G.phase === 'play' && !G.paused) { if (skip) skip--; else { sum += v * d; time += d; min = Math.min(min, v); } }
+      el.textContent = `現在 ${Math.round(v)} 格` + (time ? `｜平均 ${Math.round(sum / time)}｜最低 ${Math.round(min)}\n最長停頓 ${Math.round(worst)} 毫秒｜清晰度 ${ratios[quality.i]}／${devicePixelRatio}` : '');
+    }
+    requestAnimationFrame(f);
+  });
+}
+/* ===== 網址加 ?tune=1：自己調數字用的面板。只存在這個瀏覽器，一般玩家不受影響 ===== */
+// 理想時間：起步後每張椅子都坐滿，或完全不坐。不含等紅燈和走歪
+function estimate(items, stairs, sit) {
+  const C = CONFIG, load = 1 + C.itemExtra * items, f = C.drainFlat, sl = f * C.slopeFactor;
+  const road = [[40, f], 'seat', [30, f], 'seat', ...(stairs ? [[20, f * C.stairsFactor]] : [[30, sl], 'seat', [30, sl]]), [10, f]];
+  let t = C.crossPrepTime, s = C.staminaMax;
+  road.forEach((g, i) => {
+    if (g === 'seat') { if (sit) { t += C.sitDownTime + C.standUpTime + (C.staminaMax - s) / C.sitRecover; s = C.staminaMax; } return; }
+    let left = g[0] / C.walkSpeed; const r = g[1] * load;
+    while (left > 1e-9) { const d = Math.min(left, s / r); left -= d; t += d; s -= d * r; if (s < 1e-9 && (left > 1e-9 || i < road.length - 1)) { t += C.pantUntil / C.pantRecover; s = C.pantUntil; } }
+  });
+  return t;
+}
+if (new URLSearchParams(location.search).has('tune')) {
+  const LIST = [
+    ['走路和體力'], ['walkSpeed', '走路速度', 1, 4, .1, '公尺／秒'], ['drainFlat', '平路消耗', .5, 5, .1, '／秒'], ['slopeFactor', '斜坡是平路的', 1, 4, .1, '倍'], ['stairsFactor', '樓梯是平路的', 1, 8, .5, '倍'], ['itemExtra', '每樣菜多消耗', 0, .6, .05, '%'],
+    ['休息'], ['sitRecover', '坐著恢復', 2, 30, 1, '／秒'], ['sitDownTime', '坐下要', .2, 3, .1, '秒'], ['standUpTime', '站起來要', .2, 3, .1, '秒'], ['pantRecover', '喘氣恢復', .5, 10, .5, '／秒'], ['pantUntil', '喘到多少才能走', 5, 60, 5, ''], ['seatRange', '多近出現「坐下」', 1, 5, .1, '公尺'], ['tiredBelow', '低於多少變彎腰', 0, 80, 5, ''],
+    ['時間和馬路'], ['appointmentTime', '約定時間', 60, 300, 5, '秒'], ['greenTime', '綠燈', 10, 40, 1, '秒'], ['redTime', '紅燈', 6, 40, 1, '秒'], ['crossPrepTime', '扶穩看路', 0, 4, .1, '秒'],
+    ['鏡頭'], ['camDist', '鏡頭距離', 3, 12, .5, '公尺'], ['camPitch', '鏡頭俯角', 2, 50, 1, '度'], ['dragSpeed', '轉鏡頭速度', .1, .8, .02, ''],
+  ];
+  const BASE = { ...CONFIG }, KEY = 'visit-friend-tune', rows = {}, fmt = (k, v, u) => k === 'itemExtra' ? `${Math.round(v * 100)}%` : `${+v.toFixed(2)}${u && ' ' + u}`;
+  const changed = () => Object.fromEntries(LIST.filter(r => r[1] && CONFIG[r[0]] !== BASE[r[0]]).map(r => [r[0], CONFIG[r[0]]]));
+  const show = () => {
+    for (const k in rows) { const { el, out, inp, u } = rows[k]; inp.value = CONFIG[k]; const on = CONFIG[k] !== BASE[k]; el.classList.toggle('on', on); out.textContent = fmt(k, CONFIG[k], u) + (on ? `（原本 ${fmt(k, BASE[k], '')}）` : ''); }
+    const e = [0, 1, 2, 3].map(n => [estimate(n, 1, 1), estimate(n, 1, 0), estimate(n, 0, 1), estimate(n, 0, 0)]), late = t => Math.round(t) + (t > CONFIG.appointmentTime ? ' 遲' : '');
+    $('tuneT').innerHTML = `<tr><th>理想秒數</th><th>樓梯<br>坐</th><th>樓梯<br>不坐</th><th>斜坡<br>坐</th><th>斜坡<br>不坐</th></tr>` + e.map((r, n) => `<tr><td>${n} 樣菜</td>${r.map(t => `<td>${late(t)}</td>`).join('')}</tr>`).join('');
+    const bad = e.flatMap((r, n) => [r[0] >= r[1] && `${n} 樣菜走樓梯`, r[2] >= r[3] && `${n} 樣菜走斜坡`]).filter(Boolean);
+    $('tuneOk').className = bad.length ? 'bad' : ''; $('tuneOk').textContent = bad.length ? `注意：${bad.join('、')}時，坐下沒有比較快到。` : '坐下休息都比較快到，核心設計沒有被破壞。';
+    try { localStorage.setItem(KEY, JSON.stringify(changed())); } catch {}
+  };
+  const set = (k, v) => { CONFIG[k] = v; if (k === 'camDist' && G.seat !== 1) cam.distT = v; if (k === 'camPitch') cam.pitch = v; };
+  for (const [k, name, lo, hi, st, u] of LIST) {
+    if (!name) { const h = document.createElement('h3'); h.textContent = k; $('tuneList').append(h); continue; }
+    const el = document.createElement('label'); el.className = 't'; el.innerHTML = `<span>${name}</span><output></output><input type="range" min="${lo}" max="${hi}" step="${st}">`; $('tuneList').append(el);
+    const inp = el.querySelector('input'); rows[k] = { el, inp, out: el.querySelector('output'), u }; inp.addEventListener('input', () => { set(k, +(+inp.value).toFixed(3)); show(); });
+  }
+  let saved = {}; try { saved = JSON.parse(localStorage.getItem(KEY)) || {}; } catch {}
+  for (const k in saved) if (rows[k] && Number.isFinite(saved[k])) set(k, saved[k]);
+  let wasPaused = false;
+  const open = on => { if (on === !$('tune').hidden) return; if (on) { wasPaused = G.paused; G.paused = true; keys.clear(); stickEnd(); } else { G.paused = wasPaused; $('tuneOut').hidden = true; } $('tune').hidden = !on; $('tuneBtn').hidden = on; document.activeElement?.blur(); };
+  $('tuneBtn').hidden = false; $('tuneBtn').addEventListener('click', () => open(true)); $('tuneX').addEventListener('click', () => open(false));
+  addEventListener('keydown', e => { if (!$('tune').hidden) { if (e.code === 'Escape') open(false); e.stopImmediatePropagation(); } }, true);
+  $('tuneReset').addEventListener('click', () => { for (const k in rows) set(k, BASE[k]); show(); });
+  $('tuneCopy').addEventListener('click', async e => {
+    const t = Object.entries(changed()).map(([k, v]) => `${k}: ${v},`).join('\n') || '（沒有改過任何數字）', o = $('tuneOut'), b = e.currentTarget; o.value = t; o.hidden = false; o.scrollIntoView();
+    let ok = false; try { await navigator.clipboard.writeText(t); ok = true; } catch { o.focus(); o.select(); try { ok = document.execCommand('copy'); } catch {} }
+    b.textContent = ok ? '已複製' : '請手動複製'; setTimeout(() => { b.textContent = '複製設定'; }, 1500);
+  });
+  show();
+}
+if (TEST) window.__t = { estimate, quality, adaptQuality, G, cam, cars, isGreen, sigTime, CONFIG, keys, stick, camera, V, THREE, ground, walkable, worldMesh, renderer, frames: () => frames };
+</script>
+</body>
+</html>
