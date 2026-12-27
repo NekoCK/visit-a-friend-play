@@ -76,24 +76,29 @@ body.touch kbd{display:none}
 #tune footer .btn{font-size:16px;padding:10px 6px;min-height:46px}
 #tune .x{border:0;background:none;font-size:16px;font-weight:600;padding:10px;color:var(--green)}
 #tune textarea{width:100%;height:110px;font:13px/1.5 ui-monospace,Menlo,monospace;margin-top:10px;user-select:text;-webkit-user-select:text}
+html[lang=ja],html[lang=ja] body{font-family:"Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP","Yu Gothic",Meiryo,sans-serif}
+html[lang=ja] #endText,html[lang=ja] #endMore{font-family:"Hiragino Mincho ProN","Noto Serif JP","Yu Mincho",serif}
+html[lang=ja] :is(.card p,.card h1,.card h2,#ask p,.item span,.item small){word-break:auto-phrase;line-break:strict}
+#lang{position:fixed;right:calc(12px + env(safe-area-inset-right));top:calc(12px + env(safe-area-inset-top));border:0;border-radius:12px;background:var(--paper);box-shadow:0 2px 0 var(--line);padding:9px 16px;min-height:44px;font-size:15px;font-weight:600}
 #fatal{position:fixed;inset:0;display:grid;place-items:center;padding:24px;text-align:center;background:var(--paper);z-index:9}
 </style>
 </head>
 <body>
 <canvas id="c"></canvas>
 <div id="stick" hidden><div id="knob"></div></div>
-<div id="hud"><div id="gauge"><div class="row"><span>體力</span><div id="track" role="meter" aria-label="體力" aria-valuemin="0" aria-valuemax="100"><i id="fill"></i></div></div><div id="timeT"></div></div><button id="phone"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 2l4 1 1 4-2 2c1 2 2 3 4 4l2-2 4 1 1 4-2 2C9 18 2 11 2 4z" fill="#2f6b5b"/></svg><span>打電話</span><kbd>P</kbd></button></div>
+<div id="hud"><div id="gauge"><div class="row"><span data-t="stamina">體力</span><div id="track" role="meter" aria-label="體力" aria-valuemin="0" aria-valuemax="100"><i id="fill"></i></div></div><div id="timeT"></div></div><button id="phone"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 2l4 1 1 4-2 2c1 2 2 3 4 4l2-2 4 1 1 4-2 2C9 18 2 11 2 4z" fill="#2f6b5b"/></svg><span data-t="phone">打電話</span><kbd>P</kbd></button></div>
 <div id="say" hidden></div>
 <button id="sit" class="btn" hidden><span>坐下</span><kbd>E</kbd></button>
-<div id="ask" role="dialog" aria-modal="true" aria-labelledby="askT" hidden><div class="box"><p id="askT">跟他說今天不去了？</p><div class="two"><button id="askNo" class="btn soft">繼續走</button><button id="askYes" class="btn">打給他</button></div></div></div>
-<section id="startCard" class="card" hidden><h1>去朋友家</h1><p>跟老朋友約好了，買點菜過去。</p><button id="start" class="btn">開始</button></section>
-<section id="marketCard" class="card" hidden><h2>買點什麼？</h2><p>最多 3 樣，也可以不買。拿越多，越累。</p>
+<div id="ask" role="dialog" aria-modal="true" aria-labelledby="askT" hidden><div class="box"><p id="askT" data-t="ask">跟他說今天不去了？</p><div class="two"><button id="askNo" class="btn soft" data-t="askNo">繼續走</button><button id="askYes" class="btn" data-t="askYes">打給他</button></div></div></div>
+<section id="startCard" class="card" hidden><h1 data-t="title">去朋友家</h1><p data-t="intro">跟老朋友約好了，買點菜過去。</p><button id="start" class="btn" data-t="start">開始</button></section>
+<section id="marketCard" class="card" hidden><h2 data-t="market">買點什麼？</h2><p data-t="marketNote">最多 3 樣，也可以不買。拿越多，越累。</p>
  <div id="items">
-  <button class="item" data-item="choy" aria-pressed="false"><svg viewBox="0 0 52 44"><path d="M23 42V20h6v22z" fill="#b9cf86"/><path d="M26 24C8 26 6 12 10 5c10 1 17 8 16 19z" fill="#4f8a3c"/><path d="M26 24c18 2 20-12 16-19-10 1-17 8-16 19z" fill="#6aa04a"/><circle cx="26" cy="7" r="4" fill="#efc53f"/></svg>菜心<small></small></button>
-  <button class="item" data-item="fish" aria-pressed="false"><svg viewBox="0 0 52 44"><path d="M4 22C12 8 30 8 38 22 30 36 12 36 4 22z" fill="#7fa3b5"/><path d="M36 22l13-10v20z" fill="#5d8296"/><circle cx="13" cy="20" r="2.4" fill="#2b2a26"/></svg>魚<small></small></button>
-  <button class="item" data-item="cake" aria-pressed="false"><svg viewBox="0 0 52 44"><path d="M6 18h40l-7 20H13z" fill="#5b86a8"/><ellipse cx="26" cy="18" rx="20" ry="7" fill="#c98f55"/><g fill="#7a3a28"><circle cx="19" cy="17" r="2"/><circle cx="27" cy="20" r="2"/><circle cx="33" cy="16" r="2"/></g></svg>砵仔糕<small></small></button>
- </div><button id="go" class="btn">出發</button></section>
-<section id="endCard" class="card" hidden><p id="endText"></p><p id="endMore"></p><ul id="stats"></ul><button id="again" class="btn">再走 1 次</button></section>
+  <button class="item" data-item="choy" aria-pressed="false"><svg viewBox="0 0 52 44"><path d="M23 42V20h6v22z" fill="#b9cf86"/><path d="M26 24C8 26 6 12 10 5c10 1 17 8 16 19z" fill="#4f8a3c"/><path d="M26 24c18 2 20-12 16-19-10 1-17 8-16 19z" fill="#6aa04a"/><circle cx="26" cy="7" r="4" fill="#efc53f"/></svg><span data-t="choy">菜心</span><small></small></button>
+  <button class="item" data-item="fish" aria-pressed="false"><svg viewBox="0 0 52 44"><path d="M4 22C12 8 30 8 38 22 30 36 12 36 4 22z" fill="#7fa3b5"/><path d="M36 22l13-10v20z" fill="#5d8296"/><circle cx="13" cy="20" r="2.4" fill="#2b2a26"/></svg><span data-t="fish">魚</span><small></small></button>
+  <button class="item" data-item="cake" aria-pressed="false"><svg viewBox="0 0 52 44"><path d="M6 18h40l-7 20H13z" fill="#5b86a8"/><ellipse cx="26" cy="18" rx="20" ry="7" fill="#c98f55"/><g fill="#7a3a28"><circle cx="19" cy="17" r="2"/><circle cx="27" cy="20" r="2"/><circle cx="33" cy="16" r="2"/></g></svg><span data-t="cake">砵仔糕</span><small></small></button>
+ </div><button id="go" class="btn" data-t="go">出發</button></section>
+<section id="endCard" class="card" hidden><p id="endText"></p><p id="endMore"></p><ul id="stats"></ul><button id="again" class="btn" data-t="again">再走 1 次</button></section>
+<button id="lang" type="button"></button>
 <div id="fps" hidden></div>
 <button id="tuneBtn" hidden>調整</button>
 <aside id="tune" aria-label="調整數字" hidden><header><h2>調整數字</h2><button class="x" id="tuneX">繼續玩</button></header>
@@ -136,11 +141,45 @@ const CONFIG = {
   minFps: 45, pixelRatios: [2, 1.5, 1.2, 1],
 };
 
+/* ===== 文字：中文和日文。街上的招牌是場景的一部分，不翻譯 ===== */
+const TEXT = {
+  zh: {
+    title: '去朋友家', intro: '跟老朋友約好了，買點菜過去。', start: '開始',
+    market: '買點什麼？', marketNote: '最多 3 樣，也可以不買。拿越多，越累。', choy: '菜心', fish: '魚', cake: '砵仔糕', taken: '已拿', loves: '朋友愛吃', go: '出發',
+    stamina: '體力', phone: '打電話', sit: '坐下', stand: '站起來', left: t => `離約定還有 ${t}`, late: '朋友在等你',
+    pant: '先喘口氣', red: '紅燈，等一等', look: '扶穩，看路', ask: '跟他說今天不去了？', askNo: '繼續走', askYes: '打給他',
+    endings: { empty: '人來就好，坐啦。', food: '你還買菜來？很重吧，快坐。', cake: '你還記得我愛吃這個。', late: '我還以為你不來了。', giveup: '沒關係，下次吧。' },
+    endMore: '「我也想去找你，就是怕走得慢，拖累你。」', stats: (t, sits, pants) => [`走了 ${t}`, `坐了 ${sits} 次`, `喘氣 ${pants} 次`], again: '再走 1 次',
+    time: (m, s) => m ? (s ? `${m} 分 ${s} 秒` : `${m} 分鐘`) : `${s} 秒`, fatal: '載入不到 3D 程式庫，請確認已連上網路，再重新整理。',
+  },
+  ja: {
+    title: '友だちの家へ', intro: '昔からの友だちと会う約束。何か買って、訪ねよう。', start: 'はじめる',
+    market: '何を買う？', marketNote: '3つまで。買わなくてもいい。たくさん持つほど、疲れやすい。', choy: '青菜', fish: '魚', cake: '蒸し菓子', taken: '持った', loves: '友だちの好物', go: '出発',
+    stamina: '体力', phone: '電話', sit: '座る', stand: '立つ', left: t => `約束まであと${t}`, late: '友だちが待っている',
+    pant: 'ひと息つこう', red: '赤信号。少し待とう', look: '足元に気をつけて、左右を確認', ask: '今日は行けないと伝える？', askNo: '歩き続ける', askYes: '電話する',
+    endings: { empty: '来てくれるだけでいいんだよ。さあ、座って。', food: '買ってきてくれたの？重かったでしょう。早く座って。', cake: '私の好物、覚えていてくれたんだね。', late: 'もう来ないのかと思ったよ。', giveup: 'いいよ、また今度ね。' },
+    endMore: '「私も会いに行きたかったんだ。でも歩くのが遅いから、迷惑をかけそうでね。」', stats: (t, sits, pants) => [`歩いた時間 ${t}`, `座った回数 ${sits}回`, `息切れ ${pants}回`], again: 'もう一度歩く',
+    time: (m, s) => m ? (s ? `${m}分${s}秒` : `${m}分`) : `${s}秒`, fatal: '3Dライブラリを読み込めません。ネット接続を確認して、もう一度読み込んでください。',
+  },
+};
+// 先看網址 ?lang=，再看上次的選擇，最後看瀏覽器語言；其他語言一律用中文
+let lang = new URLSearchParams(location.search).get('lang');
+if (!TEXT[lang]) { try { lang = localStorage.getItem('visit-friend-lang'); } catch {} }
+if (!TEXT[lang]) lang = /^ja\b/i.test(navigator.language) ? 'ja' : 'zh';
+const T = (k, ...a) => { const v = TEXT[lang][k]; return typeof v === 'function' ? v(...a) : v; };
+function applyLang() {
+  document.documentElement.lang = lang === 'ja' ? 'ja' : 'zh-Hant-HK'; document.title = T('title');
+  for (const e of document.querySelectorAll('[data-t]')) e.textContent = T(e.dataset.t);
+  document.getElementById('track').setAttribute('aria-label', T('stamina'));
+  const b = document.getElementById('lang'); b.textContent = lang === 'ja' ? '中文' : '日本語'; b.lang = lang === 'ja' ? 'zh-Hant' : 'ja';
+}
+applyLang();
+
 let THREE;
 try { THREE = await import('https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js'); }
 catch (e) {
   const f = document.getElementById('fatal');
-  f.hidden = false; f.textContent = '載入不到 3D 程式庫，請確認已連上網路，再重新整理。';
+  f.hidden = false; f.textContent = T('fatal');
   throw e;
 }
 
@@ -569,7 +608,7 @@ function resetGame() {
 
 function markItem(e) {
   const on = G.items.has(e.dataset.item); e.setAttribute('aria-pressed', on);
-  e.querySelector('small').textContent = on ? '已拿' : e.dataset.item === 'cake' ? '朋友愛吃' : '';
+  e.querySelector('small').textContent = on ? T('taken') : e.dataset.item === 'cake' ? T('loves') : '';
 }
 for (const e of document.querySelectorAll('.item')) e.addEventListener('click', () => {
   if (G.phase !== 'market') return;
@@ -579,18 +618,24 @@ $('start').addEventListener('click', () => { G.phase = 'market'; });
 $('go').addEventListener('click', e => { G.phase = 'play'; keys.clear(); e.currentTarget.blur(); });
 $('again').addEventListener('click', resetGame);
 
-const ENDINGS = {
-  empty: '人來就好，坐啦。', food: '你還買菜來？很重吧，快坐。', cake: '你還記得我愛吃這個。',
-  late: '我還以為你不來了。', giveup: '沒關係，下次吧。',
-};
-const minSec = s => { const m = Math.floor(s / 60), r = s % 60; return m ? (r ? `${m} 分 ${r} 秒` : `${m} 分鐘`) : `${r} 秒`; };
+const minSec = s => T('time', Math.floor(s / 60), s % 60);
 function finish(kind) {
   G.phase = 'end'; G.moving = false; G.cross = null;
   G.ending = kind === 'giveup' ? 'giveup' : G.time > CONFIG.appointmentTime ? 'late' : G.items.has('cake') ? 'cake' : G.items.size ? 'food' : 'empty';
-  $('endText').textContent = `「${ENDINGS[G.ending]}」`;
-  $('endMore').textContent = kind === 'giveup' ? '' : '「我也想去找你，就是怕走得慢，拖累你。」'; $('endMore').hidden = kind === 'giveup';
-  $('stats').innerHTML = [`走了 ${minSec(Math.floor(G.time))}`, `坐了 ${G.sits} 次`, `喘氣 ${G.pants} 次`].map(t => `<li>${t}</li>`).join('');
+  showEnding();
 }
+function showEnding() {
+  if (!G.ending) return;
+  $('endText').textContent = `「${T('endings')[G.ending]}」`;
+  $('endMore').textContent = T('endMore'); $('endMore').hidden = G.ending === 'giveup';
+  $('stats').innerHTML = T('stats', minSec(Math.floor(G.time)), G.sits, G.pants).map(t => `<li>${t}</li>`).join('');
+}
+$('lang').addEventListener('click', e => {
+  lang = lang === 'ja' ? 'zh' : 'ja'; try { localStorage.setItem('visit-friend-lang', lang); } catch {}
+  // 網址若指定了語言，一起改掉，重新整理後才不會變回去
+  const u = new URL(location); if (u.searchParams.has('lang')) { u.searchParams.set('lang', lang); try { history.replaceState(null, '', u); } catch {} }
+  applyLang(); for (const i of document.querySelectorAll('.item')) markItem(i); showEnding(); e.currentTarget.blur();
+});
 
 // 打電話：確認時整個遊戲暫停
 function askPhone(open) {
@@ -729,15 +774,15 @@ let faceShown = 0;
 const say = t => { const e = $('say'); if (e.textContent !== t) e.textContent = t; e.hidden = !t; };
 function updateHud() {
   $('startCard').hidden = G.phase !== 'start'; $('marketCard').hidden = G.phase !== 'market'; $('endCard').hidden = G.phase !== 'end';
-  $('hud').hidden = G.phase !== 'play'; stickEl.hidden = !hasTouch || G.phase !== 'play';
-  const left = CONFIG.appointmentTime - G.time, tt = left < 0 ? '朋友在等你' : `離約定還有 ${minSec(Math.ceil(left))}`;
+  $('hud').hidden = G.phase !== 'play'; $('lang').hidden = G.phase === 'play'; stickEl.hidden = !hasTouch || G.phase !== 'play';
+  const left = CONFIG.appointmentTime - G.time, tt = left < 0 ? T('late') : T('left', minSec(Math.ceil(left)));
   if ($('timeT').textContent !== tt) $('timeT').textContent = tt;
   $('fill').style.transform = `scaleX(${G.stamina / CONFIG.staminaMax})`;
   $('track').setAttribute('aria-valuenow', Math.round(G.stamina));
-  say(G.phase !== 'play' ? '' : G.exhausted ? '先喘口氣' : G.cross ? (G.cross.state === 'wait' ? '紅燈，等一等' : '扶穩，看路') : '');
+  say(G.phase !== 'play' ? '' : G.exhausted ? T('pant') : G.cross ? T(G.cross.state === 'wait' ? 'red' : 'look') : '');
   const b = $('sit'), seated = G.mode === 'seated';
   b.hidden = G.phase !== 'play' || G.paused || !(seated || G.mode === 'walk' && seatNear() >= 0);
-  b.disabled = seated && !canStand(); b.firstChild.textContent = seated ? '站起來' : '坐下';
+  b.disabled = seated && !canStand(); b.firstChild.textContent = T(seated ? 'stand' : 'sit');
 }
 function poseHero() {
   if (G.phase === 'end') return SEATED;
